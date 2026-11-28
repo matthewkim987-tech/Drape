@@ -74,6 +74,7 @@ h3 small,.note{font-weight:400;color:var(--mute);font-size:14px}
 .txt,select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;font-size:16px;min-height:44px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--soft);flex-wrap:wrap}
 .seg button{border:0;background:none;border-radius:999px;padding:0 14px;min-height:38px;cursor:pointer;font-weight:600;font-size:14px}
+.vseg{position:absolute;left:16px;top:74px;flex-direction:column;flex-wrap:nowrap;border-radius:22px;z-index:2}.vseg button{width:64px;padding:0 8px}
 .seg button.on{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .sw{display:flex;gap:10px;flex-wrap:wrap}
 .sw button{width:40px;height:40px;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--line);cursor:pointer}
@@ -154,7 +155,7 @@ textarea.txt{min-height:84px;resize:vertical;font-size:15px}
 .stepn{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--tape);color:var(--tapeInk);font-size:13px;font-weight:800}
 details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 @media(max-width:960px){.app{grid-template-columns:1fr}.stage{position:relative;height:62vh;min-height:420px;border-right:0;border-bottom:1px solid var(--line)}}
-@media(max-width:600px){.vtape{top:70px;bottom:190px;width:36px}.tools{right:62px}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}h2{font-size:28px}.tools{top:auto;bottom:118px;flex-direction:row}.legend{display:none}.top p{display:none}.ref{width:90px;bottom:170px}.fr{grid-template-columns:4.5em minmax(0,1fr) auto}}
+@media(max-width:600px){.vseg{top:72px}.vseg button{width:54px;min-height:34px;font-size:13px}.vtape{top:70px;bottom:190px;width:36px}.tools{right:62px}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}h2{font-size:28px}.tools{top:auto;bottom:118px;flex-direction:row}.legend{display:none}.top p{display:none}.ref{width:90px;bottom:170px}.fr{grid-template-columns:4.5em minmax(0,1fr) auto}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -164,10 +165,10 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
 <section class="stage" aria-label="3D fitting room">
   <div id="view" class="view" aria-label="Drag to turn the model"></div>
   <div class="chip" id="chip"></div>
+  <div class="seg vseg" id="zoomSeg"><button data-z="full" class="on">Full</button><button data-z="upper">Top</button><button data-z="lower">Legs</button><button data-z="feet">Feet</button><button data-zz="0.85" aria-label="Zoom in">+</button><button data-zz="1.18" aria-label="Zoom out">−</button></div>
   <div class="tools">
     <button class="tg" id="heatB" aria-pressed="false">Fit map</button>
     <button class="tg" id="tapeB" aria-pressed="false">Tape lines</button>
-    <div class="seg" id="zoomSeg"><button data-z="full" class="on">Full</button><button data-z="upper">Top</button><button data-z="lower">Legs</button><button data-z="feet">Feet</button><button data-zz="0.85" aria-label="Zoom in">+</button><button data-zz="1.18" aria-label="Zoom out">−</button></div>
   </div>
   <div class="legend" id="legend" hidden>
     <span><i style="background:#e5484d"></i>Too tight</span><span><i style="background:#f5a524"></i>Snug</span><span><i style="background:#30a46c"></i>Comfortable</span><span><i style="background:#3e8ed0"></i>Relaxed</span><span><i style="background:#8e4ec6"></i>Oversized</span>
@@ -363,6 +364,17 @@ async function cropDecal(src,box,keep){const c=await cropTo(src,box,420,.06),x=c
   const med=a=>{a.sort((p,q)=>p-q);return a[a.length>>1]},bg=br.map(med);
   for(let o=0;o<d.length;o+=4){const dist=Math.hypot(d[o]-bg[0],d[o+1]-bg[1],d[o+2]-bg[2]);d[o+3]=Math.round(255*clamp((dist-16)/26,0,1))}x.putImageData(id,0,0)}
  return{url:c.toDataURL('image/png'),ar:H/W}}
+// the garment's main body in a photo (tops: collar to hem, side seam to side seam, no sleeves; pants: waistband to hem)
+function bodyBoxOf(im,cat){const n=180,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');x.drawImage(im,0,0,n,n);const d=x.getImageData(0,0,n,n).data,px=(i,j)=>{const k=(j*n+i)*4;return[d[k],d[k+1],d[k+2]]};
+ const cs=[px(1,1),px(n-2,1),px(1,n-2),px(n-2,n-2)],bg=[0,1,2].map(k=>cs.reduce((a,q)=>a+q[k],0)/4),M=new Uint8Array(n*n);let x0=n,y0=n,x1=-1,y1=-1;
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const p=px(i,j);if(Math.hypot(p[0]-bg[0],p[1]-bg[1],p[2]-bg[2])>40){M[j*n+i]=1;x0=Math.min(x0,i);x1=Math.max(x1,i);y0=Math.min(y0,j);y1=Math.max(y1,j)}}
+ if(x1<0||(x1-x0)*(y1-y0)<n*n*.05)return[0,0,1,1];if(!['top','outer','dress'].includes(cat))return[x0/n,y0/n,(x1-x0+1)/n,(y1-y0+1)/n];
+ const cx=Math.round((x0+x1)/2),L=[],Rr=[];for(let j=Math.round(y0+(y1-y0)*.55);j<=Math.round(y0+(y1-y0)*.88);j++){if(!M[j*n+cx])continue;let a=cx,b=cx;while(a>0&&M[j*n+a-1])a--;while(b<n-1&&M[j*n+b+1])b++;L.push(a);Rr.push(b)}
+ if(L.length<3)return[x0/n,y0/n,(x1-x0+1)/n,(y1-y0+1)/n];L.sort((p,q)=>p-q);Rr.sort((p,q)=>p-q);const a=L[L.length>>1],b=Rr[Rr.length>>1];return[a/n,y0/n,(b-a+1)/n,(y1-y0+1)/n]}
+// how far apart stripes or checks repeat, as a fraction of the body box (along its height for horizontal stripes)
+function repeatFrac(im,box,dir){const n=400,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');x.drawImage(im,0,0,n,n);const d=x.getImageData(0,0,n,n).data,v=[];
+ for(let k=0;k<=300;k++){const t=.12+.76*k/300,X=Math.round(n*(dir==='h'?box[0]+box[2]*.5:box[0]+box[2]*t)),Y=Math.round(n*(dir==='h'?box[1]+box[3]*t:box[1]+box[3]*.55)),o=(clamp(Y,0,n-1)*n+clamp(X,0,n-1))*4;v.push(.3*d[o]+.59*d[o+1]+.11*d[o+2])}
+ const mean=v.reduce((a,b)=>a+b,0)/v.length;let cr=0;for(let k=1;k<v.length;k++)if((v[k-1]-mean)*(v[k]-mean)<0)cr++;return cr>=4?.76*2/cr:null}
 const DT={};function decalTex(src){if(DT[src])return DT[src];const im=getImg(src);if(!im)return null;const t=new THREE.Texture(im);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;t.needsUpdate=true;return DT[src]=t}
 
 /* ---------- fabric (procedural cloth: pattern + weave relief) ---------- */
@@ -371,14 +383,14 @@ function rng(seed){let x=seed||1;return()=>{x=(x*16807)%2147483647;return(x-1)/2
 function shade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16&255,g=n>>8&255,b=n&255;const f=v=>clamp(Math.round(k>0?v+(255-v)*k:v*(1+k)),0,255);return`rgb(${f(r)},${f(g)},${f(b)})`}
 const C3=hex=>new THREE.Color(hex).convertSRGBToLinear();
 const hexRGB=hex=>{const n=parseInt(hex.slice(1),16);return[n>>16&255,n>>8&255,n&255]};
-function tileOf(f){if(f.photo&&f.usePhoto!==false)return clamp((f.photoW||12)/100,.03,.6);const s={fine:0,medium:1,bold:2}[f.scale]??1,p=f.pattern;if(p==='plaid')return[.06,.1,.16][s];if(p==='floral')return[.1,.16,.24][s];if(p==='camo')return[.2,.3,.4][s];if(p==='knit')return .1;return .08}
+function tileOf(f){if(f.photo&&f.usePhoto!==false)return clamp((f.photoW||12)/100,.03,.6);if(f.period&&['stripe-h','stripe-v','gingham'].includes(f.pattern))return clamp(f.period*4,.02,.6);const s={fine:0,medium:1,bold:2}[f.scale]??1,p=f.pattern;if(p==='plaid')return[.06,.1,.16][s];if(p==='floral')return[.1,.16,.24][s];if(p==='camo')return[.2,.3,.4][s];if(p==='knit')return .1;return .08}
 const tileM=f=>tileOf(f);
 function noiseFn(N,cells,seed){const r=rng(seed),g=new Float32Array(cells*cells);for(let i=0;i<g.length;i++)g[i]=r();const s=t=>t*t*(3-2*t);
  return(x,y)=>{const fx=x/N*cells,fy=y/N*cells,ix=Math.floor(fx),iy=Math.floor(fy),tx=s(fx-ix),ty=s(fy-iy),a=(i,j)=>g[((j%cells+cells)%cells)*cells+((i%cells+cells)%cells)];
   return lerp(lerp(a(ix,iy),a(ix+1,iy),tx),lerp(a(ix,iy+1),a(ix+1,iy+1),tx),ty)}}
 function fabTex(f){const usePh=!!(f.photo&&f.usePhoto!==false),phIm=usePh?getImg(f.photo):null;const key=JSON.stringify({...f,photo:usePh?f.photo.length+f.photo.slice(-40):null,ok:!!phIm});if(TEXC[key])return TEXC[key];
  const N=512,T=tileOf(f),pxm=N/T,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),r=rng(7);
- const base=f.base,s2=f.secondary,a3=f.accent,p=f.pattern,cnt={fine:8,medium:4,bold:2}[f.scale]||4;
+ const base=f.base,s2=f.secondary,a3=f.accent,p=f.pattern,cnt=f.period&&['stripe-h','stripe-v','gingham'].includes(p)?4:({fine:8,medium:4,bold:2}[f.scale]||4);
  x.fillStyle=base;x.fillRect(0,0,N,N);if(phIm){x.drawImage(phIm,0,0,N,N)}const wrap=fn=>{for(const dx of[-N,0,N])for(const dy of[-N,0,N])fn(dx,dy)};const P=N/cnt;
  if(!phIm&&p==='stripe-h'){x.fillStyle=s2;for(let i=0;i<cnt;i++)x.fillRect(0,i*P+P*.3,N,P*.42)}
  if(!phIm&&p==='stripe-v'){x.fillStyle=s2;for(let i=0;i<cnt;i++)x.fillRect(i*P+P*.3,0,P*.42,N)}
@@ -684,7 +696,9 @@ function build(){if(!R3.root)return;const root=R3.root;
   if(sp.pockets==='side')for(const s of[-1,1]){const y=Math.max(hem+.07*h,L.hip+.01*h),fl=(u,v)=>{const yy=y-v*.03,a=aFn(yy);return S2(s*.78+(u-.5)*.085/a,yy,.004+.002*v)};root.add(patch(fl,8,3,fabMat(f),tileM(f)));stitches(path(u=>fl(u,.85).add(V3(0,0,.0008)),.05,.95,20),th);seam(path(u=>fl(u,0),0,1,10),dk)}
   {const st=sw(sp);if(st&&st.where==='chest'){const n=st.count,m=hmat(st.color,.75);for(let k=0;k<n;k++){const yc=.7*h+(k-(n-1)/2)*.024;const me=patch((u,v)=>S2(lerp(-Math.PI,Math.PI,u),yc+(v-.5)*.013,.0019),128,2,m);me.userData.nr=1;root.add(me)}}}
   {const PT={'chest-left':[.42,.735*h],'chest-right':[-.42,.735*h],'chest-center':[0,.715*h],'full-front':[0,.66*h],'back-center':[Math.PI,.74*h],'back-neck':[Math.PI,.815*h],'hem-left':[.5,hem+lift(.5)+.07*h],'hem-right':[-.5,hem+lift(.5)+.07*h]};
-   for(const dl of decalsAt(sp,Object.keys(PT))){const[tc,yc]=PT[dl.pos],wd=dl.w/100,hd=wd*(dl.ar||.5),back=Math.abs(tc)>2;const me=decal(dl,(u,v)=>{const y=yc+(v-.5)*hd,a=aFn(y);return S2(tc+(u-.5)*wd/(a*.88),y,.0026)});if(me)root.add(me)}}
+   {const yT=HPS(L),W=aFn(L.chest)*WXF(L.chest);for(const dl of(sp.decals||[]).filter(d=>d.proj)){if(/^(sleeve|shoe)/.test(dl.pos))continue;const p=dl.proj,bk=dl.face==='back';
+    const me=decal(dl,(uu,vv)=>{const U=lerp(p[0],p[1],uu),Vv=lerp(p[3],p[2],vv),y=yT-Vv*(yT-hem),a=aFn(y)*WXF(y),xx=(2*U-1)*W*(bk?-1:1),sn=clamp(xx/a,-.97,.97);return S2(bk?Math.PI-Math.asin(sn):Math.asin(sn),y,.0026)});if(me)root.add(me)}}
+   for(const dl of decalsAt(sp,Object.keys(PT)).filter(d=>!d.proj)){const[tc,yc]=PT[dl.pos],wd=dl.w/100,hd=wd*(dl.ar||.5),back=Math.abs(tc)>2;const me=decal(dl,(u,v)=>{const y=yc+(v-.5)*hd,a=aFn(y);return S2(tc+(u-.5)*wd/(a*.88),y,.0026)});if(me)root.add(me)}}
   if(sp.graphic&&!(sp.decals||[]).length){const gr=sp.graphic,sz={small:.45,medium:.75,large:1.1}[gr.size]||.75,left=gr.position==='chest-left',full=gr.position==='full-front',arc=(left?.45:full?1.3:1)*sz,hh=arc*.5*.17*(full?1.3:1),y=left?.735*h:full?.68*h:.71*h,t0=left?.42:0;
    const gp=(u,v)=>{const yy=y-hh/2+v*hh,t=t0+(u-.5)*arc;return S2(t,yy,.0016)};const me=patch(gp,40,12,new THREE.MeshPhysicalMaterial({map:graphicTex(gr),transparent:true,alphaTest:.35,roughness:.75,side:THREE.DoubleSide}));
    const uv=me.geometry.attributes.uv;for(let i=0;i<uv.count;i++){const k=i%41,j=Math.floor(i/41);uv.setXY(i,k/40,j/12)}root.add(me)}}
@@ -746,8 +760,12 @@ function build(){if(!R3.root)return;const root=R3.root;
   {const st=sw(sp);if(st&&st.where==='pant-sides'){const n=st.count,m=hmat(st.color,.75);for(const s of[-1,1])for(let k=0;k<n;k++){const off=(k-(n-1)/2)*.014;const lg=patch((u,v)=>{const y=lerp(hem+.02,LC,v),r=rF(y);return LP(s,s*Math.PI/2+(off+(u-.5)*.009)/r,y,.0019)},2,40,m);lg.userData.nr=1;root.add(lg);
     const tp=patch((u,v)=>{const y=lerp(LC,wbT,v),a=aF(y);return S2(s*Math.PI/2+(off+(u-.5)*.009)/a,y,.0019)},2,12,m);tp.userData.nr=1;root.add(tp)}}}
   {const PB={'hip-back-left':[Math.PI-.42,L.hip+.01*h],'hip-back-right':[Math.PI+.42,L.hip+.01*h],'waistband-back':[Math.PI,(wbT+top)/2]};
-   for(const dl of decalsAt(sp,Object.keys(PB))){const[tc,yc]=PB[dl.pos],wd=dl.w/100,hd=wd*(dl.ar||.5),wbk=dl.pos==='waistband-back';const me=decal(dl,(u,v)=>{const y=yc+(v-.5)*hd,a=wbk?aF(y)*1.014+.0015:aF(y);return S2(tc+(u-.5)*wd/(a*.88),y,wbk?.004:.0042)});if(me)root.add(me)}
-   for(const dl of decalsAt(sp,['thigh-left','thigh-right'])){const s=dl.pos==='thigh-left'?1:-1,yc=LC-.06*h,wd=dl.w/100,hd=wd*(dl.ar||.5);const me=decal(dl,(u,v)=>{const y=yc+(v-.5)*hd;return LP(s,s*.35+(u-.5)*wd/rF(y),y,.0024)});if(me)root.add(me)}}
+   {const W=aF(L.hip);for(const dl of(sp.decals||[]).filter(d=>d.proj)){const p=dl.proj,bk=dl.face==='back';
+    const me=decal(dl,(uu,vv)=>{const U=lerp(p[0],p[1],uu),Vv=lerp(p[3],p[2],vv),y=top-Vv*(top-hem),xx=(2*U-1)*W*(bk?-1:1);
+     if(y>=LC){const a=aF(y)*WXF(y),sn=clamp(xx/a,-.97,.97);return S2(bk?Math.PI-Math.asin(sn):Math.asin(sn),y,.0042)}
+     const sd=xx>=0?1:-1,r=rF(y),lx=xx-sd*(legX+bow(y)),sn=clamp(lx/r,-.97,.97);return LP(sd,bk?Math.PI-Math.asin(sn):Math.asin(sn),y,.0026)});if(me)root.add(me)}}
+   for(const dl of decalsAt(sp,Object.keys(PB)).filter(d=>!d.proj)){const[tc,yc]=PB[dl.pos],wd=dl.w/100,hd=wd*(dl.ar||.5),wbk=dl.pos==='waistband-back';const me=decal(dl,(u,v)=>{const y=yc+(v-.5)*hd,a=wbk?aF(y)*1.014+.0015:aF(y);return S2(tc+(u-.5)*wd/(a*.88),y,wbk?.004:.0042)});if(me)root.add(me)}
+   for(const dl of decalsAt(sp,['thigh-left','thigh-right']).filter(d=>!d.proj)){const s=dl.pos==='thigh-left'?1:-1,yc=LC-.06*h,wd=dl.w/100,hd=wd*(dl.ar||.5);const me=decal(dl,(u,v)=>{const y=yc+(v-.5)*hd;return LP(s,s*.35+(u-.5)*wd/rF(y),y,.0024)});if(me)root.add(me)}}
   // leg seams and hems
   for(const s of[-1,1]){seam(path(y=>LP(s,s*Math.PI/2,y,.0006),hem+.004,LC-.004*h,40),dk);if(jeans)stitches(path(y=>LP(s,s*Math.PI/2+s*.06,y,.0016),hem+.03,L.hip,40),thc);seam(path(y=>LP(s,-s*Math.PI/2,y,.0006),hem+.004,LC-.012*h,40),dk);
    rim(path(t=>LP(s,t,hem,.0004),-Math.PI,Math.PI,90),f,root,.0024,false);stitches(path(t=>LP(s,t,hem+.018,.0018),-Math.PI,Math.PI,100),thc)}}
@@ -876,9 +894,9 @@ const SPEC_SCHEMA=`"style":{"fit":"slim"|"regular"|"relaxed"|"oversized","length
  "shoe":"sneaker"|"boot"|"loafer"|"heel"|"sandal",
  "fabric":{"pattern":"solid"|"heather"|"stripe-h"|"stripe-v"|"plaid"|"gingham"|"dots"|"floral"|"camo"|"denim"|"knit","base":"#rrggbb","secondary":"#rrggbb","accent":"#rrggbb","scale":"fine"|"medium"|"bold","texture":"smooth"|"jersey"|"twill"|"ribbed"|"cable"|"fuzzy"|"corduroy"|"canvas"|"waffle"|"satin"|"leather","sheen":"matte"|"satin"|"leather","name":string},
  "trim":"#rrggbb","rib_color":"#rrggbb"|null,"stripes":{"where":"none"|"sleeves"|"pant-sides"|"chest","count":number,"color":"#rrggbb"},"graphic":null|{"kind":"text"|"logo"|"art","text":string,"colors":["#rrggbb"],"position":"chest-left"|"chest-center"|"full-front","size":"small"|"medium"|"large"}}`;
-const VIS_SCHEMA=`"logos":[{"image":number,"box":[x,y,w,h],"position":"chest-left"|"chest-right"|"chest-center"|"full-front"|"back-center"|"back-neck"|"hem-left"|"hem-right"|"sleeve-left"|"sleeve-right"|"hip-back-left"|"hip-back-right"|"waistband-back"|"thigh-left"|"thigh-right"|"shoe-side"|"shoe-tongue"|"shoe-heel","width_cm":number,"keep_background":boolean}],
-"fabric_photo":null|{"image":number,"box":[x,y,w,h],"width_cm":number}`;
-const VIS_RULES=`"logos" lists every logo, brand mark, printed graphic, embroidered badge, patch or visible label on the garment (at most 4, most prominent first). "image" is the index of the image it is clearest in; "box" bounds that one mark tightly, as fractions 0 to 1 of that image's width and height from its top-left corner; pick a front-on view where the mark is not cut off or folded. "position" is where it sits on the garment, with left and right meaning the wearer's own left and right. "width_cm" is its real width on the garment (a chest logo is often 6 to 9 cm, a full front print 20 to 30 cm). "keep_background" is true only when the mark sits on its own patch or label whose background should stay. "fabric_photo" is only for printed or patterned fabric (florals, camo, plaids, all-over prints): a flat, evenly lit square of the fabric with no folds, logos or edges, and "width_cm" its real width; null for plain or simple striped fabric. "stripes" are contrast stripes or tape running down the sleeves or the sides of pants, or bands across the chest; where "none" when there are none. "rib_color" is a contrasting colour of ribbed cuffs, hem or collar, otherwise null.`;
+const VIS_SCHEMA=`"logos":[{"image":number,"box":[x,y,w,h],"position":"chest-left"|"chest-right"|"chest-center"|"full-front"|"back-center"|"back-neck"|"hem-left"|"hem-right"|"sleeve-left"|"sleeve-right"|"hip-back-left"|"hip-back-right"|"waistband-back"|"thigh-left"|"thigh-right"|"shoe-side"|"shoe-tongue"|"shoe-heel","width_cm":number,"keep_background":boolean,"garment_box":[x,y,w,h]}],
+"fabric_photo":null|{"image":number,"box":[x,y,w,h],"width_cm":number,"garment_box":[x,y,w,h]}`;
+const VIS_RULES=`"logos" lists every logo, brand mark, printed graphic, embroidered badge, patch or visible label on the garment (at most 4, most prominent first). "image" is the index of the image it is clearest in; "box" bounds that one mark tightly, as fractions 0 to 1 of that image's width and height from its top-left corner; pick a front-on view where the mark is not cut off or folded. "position" is where it sits on the garment, with left and right meaning the wearer's own left and right. "width_cm" is its real width on the garment (a chest logo is often 6 to 9 cm, a full front print 20 to 30 cm). "keep_background" is true only when the mark sits on its own patch or label whose background should stay. "garment_box" tightly bounds the garment's main body in that same image, in the same fractions: for tops, jackets and dresses from the top of the collar or shoulder to the hem and from side seam to side seam, leaving out the sleeves; for pants and skirts from the top of the waistband to the hem across both legs. The app uses it to place and size each logo exactly as it sits in the photo. "fabric_photo" is only for printed or patterned fabric (florals, camo, plaids, all-over prints): a flat, evenly lit square of the fabric with no folds, logos or edges, and "width_cm" its real width; null for plain or simple striped fabric. "stripes" are contrast stripes or tape running down the sleeves or the sides of pants, or bands across the chest; where "none" when there are none. "rib_color" is a contrasting colour of ribbed cuffs, hem or collar, otherwise null.`;
 const SPEC_RULES=`Look closely at the garment in the photos and describe it as parts so the app can BUILD it in 3D: neckline, collar, closure, sleeves and their shape, cuffs, hem, pockets, rise and leg shape, colours and the fabric pattern. Sample colours from the garment itself, not the background or the model's skin. For stripes, "base" is the background colour and "secondary" the stripe colour; "stripe-h" are horizontal stripes. For plaid, gingham, floral and camo give the three main colours as base, secondary and accent. "scale" is how big the pattern repeats look on the body. "texture" is the cloth surface: "jersey" for T-shirt knit, "twill" for chinos and oxford cloth, "fuzzy" for wool, fleece and mohair, "canvas" for heavy cotton, "satin" for silky fabrics. "trim" is the colour of buttons, zip, sole or contrast stitching. "graphic" is a print or logo on the front; null when there is none; "text" is the readable words, at most 24 characters. Leg shapes: "balloon" (also called barrel or bubble) is wide and rounded through the thigh and knee and tapers to a narrower ankle; "baggy" is very loose all the way down, usually with a low crotch and extra length that piles at the shoe; "wide" is wide and straight from hip to hem; "relaxed" is a little looser than straight; "bootcut" is slim at the knee with a slight flare. Look at the product photos rather than the name alone. Fields that do not apply to this kind of garment: give the closest plain value.`;
 /* ---------- on-device reader: no Claude, no key, runs in the visitor's browser ---------- */
 const LR={tess:null,clip:null};
@@ -957,7 +975,7 @@ async function localRead(srcs,ctx){const pg=ctx.progress||(()=>{}),r={style:{fab
  // 3. logos and prints
  if(cat!=='shoes'){const mark=await ask([['a plain garment with no logo or print','none'],['a garment with a small logo on the chest','chest'],['a garment with a large graphic print on the front','print'],['a garment with a logo on the leg or hip','leg']]);
   const regs=mark==='chest'?[[.5,.1,.56,.32,'chest-left'],[-.06,.1,.56,.32,'chest-right'],[.25,.12,.5,.28,'chest-center']]:mark==='print'?[[.18,.18,.64,.5,'full-front']]:mark==='leg'?[[.05,.35,.4,.25,'thigh-left'],[.55,.35,.4,.25,'thigh-right']]:[];
-  const gb=top&&col.box[2]>.3?[col.box[0]+col.box[2]*.19,col.box[1],col.box[2]*.62,col.box[3]]:col.box;for(const[a,b2,c2,d2,pos]of regs){const bx=findMark(im,gb,[a,b2,c2,d2],col.base,col.bg);if(bx){const real=(top?(cat==='outer'?60:55):50)*(bx[2]/gb[2]);r.logos.push({image:pi,box:bx,position:pos,width_cm:clamp(real,3,32),keep_background:false});break}}}
+  const gb=top&&col.box[2]>.3?[col.box[0]+col.box[2]*.19,col.box[1],col.box[2]*.62,col.box[3]]:col.box;for(const[a,b2,c2,d2,pos]of regs){const bx=findMark(im,gb,[a,b2,c2,d2],col.base,col.bg);if(bx){const real=(top?(cat==='outer'?60:55):50)*(bx[2]/gb[2]);r.logos.push({image:pi,box:bx,position:pos,width_cm:clamp(real,3,32),keep_background:false,garment_box:top?bodyBoxOf(im,cat):col.box});break}}}
  if(['floral','camo','plaid'].includes(st.fabric.pattern)){const g=col.box;r.fabric_photo={image:pi,box:[g[0]+g[2]*.35,g[1]+g[3]*.4,g[2]*.3,g[3]*.2],width_cm:14}}
  r.name=nameFromUrl(ctx.url)||({top:'Top',outer:'Jacket',bottom:'Pants',shorts:'Shorts',skirt:'Skirt',dress:'Dress',shoes:'Shoes'}[cat]);r.summary='Built on this device from your screenshots. Check the details below.';r.fit_notes='';return r}
 function nameFromUrl(u){try{const p=new URL(u).pathname.split('/').filter(Boolean).filter(s=>!/^\d+$/.test(s)&&!/^(p|products?|item|dp|shop|en|us)$/i.test(s));const s=(p.sort((a,b)=>b.length-a.length)[0]||'').replace(/\.[a-z]+$/,'').replace(/[-_]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).trim();return s.length>3?s.slice(0,40):''}catch(e){return''}}
@@ -969,9 +987,15 @@ const ERRTXT={offline:'Could not download the on-device reader. Check your conne
  not_granted:'Claude reading was not allowed. Reload and choose Allow to use it.',rate_limited:'You have hit a usage limit for now. Try again later.',image_rejected:'One of the screenshots could not be read. Try a PNG or JPG under 20 MB.',
  invalid_json:'Claude answered in the wrong format. Press Read again.',refused:'Claude declined to read these images.',session_expired:'Sign in to Claude again, then retry.',sampling_disabled:'Claude is not available on this account here.'};
 let readState={busy:false,msg:'',bad:false};const INC=!!(window.claude&&window.claude.use);
-async function applyVisuals(r,srcs,spec){const dec=[];for(const lg of(Array.isArray(r.logos)?r.logos:[]).slice(0,4)){const ix=Number.isInteger(lg.image)&&srcs[lg.image]?lg.image:0;if(!srcs[ix]||!okBox(lg.box))continue;
-  try{const c=await cropDecal(srcs[ix],lg.box,!!lg.keep_background);dec.push({img:c.url,ar:c.ar,pos:OPT.decalPos.includes(lg.position)?lg.position:'chest-center',w:clamp(+lg.width_cm||8,1.5,40)})}catch(e){}}
- spec.decals=dec;const fp=r.fabric_photo;spec.fabric.photo=null;if(fp&&okBox(fp.box)){const ix=Number.isInteger(fp.image)&&srcs[fp.image]?fp.image:0;try{const c=await cropTo(srcs[ix],fp.box,512);spec.fabric.photo=c.toDataURL('image/jpeg',.88);spec.fabric.photoW=clamp(+fp.width_cm||12,3,60);spec.fabric.usePhoto=true}catch(e){}}
+async function applyVisuals(r,srcs,spec,cat){cat=cat||'top';const dec=[],flatW={top:.52,outer:.58,dress:.48,bottom:.46,shorts:.48,skirt:.46,shoes:.1}[cat]||.5,BB={},bb=async ix=>BB[ix]||(BB[ix]=bodyBoxOf(await loadImgSrc(srcs[ix]),cat));
+ for(const lg of(Array.isArray(r.logos)?r.logos:[]).slice(0,4)){const ix=Number.isInteger(lg.image)&&srcs[lg.image]?lg.image:0;if(!srcs[ix]||!okBox(lg.box))continue;
+  try{const c=await cropDecal(srcs[ix],lg.box,!!lg.keep_background),pos=OPT.decalPos.includes(lg.position)?lg.position:'chest-center',d={img:c.url,ar:c.ar,pos,w:clamp(+lg.width_cm||8,1.5,40)};
+   if(!/^(sleeve|shoe)/.test(pos)&&cat!=='shoes'){const g=okBox(lg.garment_box)?lg.garment_box:await bb(ix),pd=.06,b0=[lg.box[0]-lg.box[2]*pd,lg.box[1]-lg.box[3]*pd,lg.box[2]*(1+2*pd),lg.box[3]*(1+2*pd)];
+    d.proj=[(b0[0]-g[0])/g[2],(b0[0]+b0[2]-g[0])/g[2],(b0[1]-g[1])/g[3],(b0[1]+b0[3]-g[1])/g[3]].map(v=>clamp(v,-.3,1.3));d.face=/^(back|hip-back|waistband-back)/.test(pos)?'back':'front';d.w=clamp((d.proj[1]-d.proj[0])*flatW*100,1.5,45)}
+   dec.push(d)}catch(e){}}
+ spec.decals=dec;const fp=r.fabric_photo;spec.fabric.photo=null;if(fp&&okBox(fp.box)){const ix=Number.isInteger(fp.image)&&srcs[fp.image]?fp.image:0;try{const c=await cropTo(srcs[ix],fp.box,512),g=okBox(fp.garment_box)?fp.garment_box:await bb(ix);spec.fabric.photo=c.toDataURL('image/jpeg',.88);spec.fabric.photoW=clamp(fp.box[2]/g[2]*flatW*100||+fp.width_cm||12,3,60);spec.fabric.usePhoto=true}catch(e){}}
+ const pi=Number.isInteger(r.photo_index)&&srcs[r.photo_index]?r.photo_index:0,pat=spec.fabric.pattern;delete spec.fabric.period;
+ if(srcs[pi]&&['stripe-h','stripe-v','gingham'].includes(pat)){try{const im=await loadImgSrc(srcs[pi]),g=await bb(pi),dir=pat==='stripe-v'?'w':'h',fr=repeatFrac(im,g,dir);if(fr){const hw=(g[3]*im.naturalHeight)/(g[2]*im.naturalWidth),m=dir==='h'?fr*hw*flatW:fr*flatW;if(m>.004&&m<.2)spec.fabric.period=m}}catch(e){}}
  if(dec.length)spec.graphic=null}
 function storePrompt(url,text,n){return`You are the product reader for a 3D virtual fitting room. A shopper gave you one clothing product.
 Product link (you cannot open it; it is only a hint for brand and name): ${url||'none'}
@@ -993,7 +1017,7 @@ async function readProduct(){if(!P.shots.length&&!(P.text||'').trim()){readState
  const prompt=storePrompt(P.url,P.text,P.shots.length);
  try{const r=await askClaude(prompt,P.shots.map(x=>x.src),{url:P.url,text:P.text,progress:m=>{readState.msg=m;const el=$('#rStat');if(el)el.textContent=m}});if(!r||typeof r!=='object')throw{code:'invalid_json'};
   if(CATS[r.category])P.cat=r.category;if(r.name)P.name=String(r.name).slice(0,80);
-  P.spec=cleanSpec(r.style,P.cat,defSpec(P.cat));await applyVisuals(r,P.shots.map(x=>x.src),P.spec);P.color=P.spec.fabric.base;
+  P.spec=cleanSpec(r.style,P.cat,defSpec(P.cat));await applyVisuals(r,P.shots.map(x=>x.src),P.spec,P.cat);P.color=P.spec.fabric.base;
   const ch=r.chart||{},pc=parseChart(ch);if(pc){Object.assign(P,pc);if(hasRanges(P))P.type='body';P.sel=Math.min(Math.floor((P.sizes.length-1)/2),P.sizes.length-1)}
   const ix=Number.isInteger(r.photo_index)&&P.shots[r.photo_index]?r.photo_index:0;if(P.shots[ix])P.thumb=await mini(P.shots[ix].src);
   P.want=null;P.propT=null;P.exactLen=false;P.desc={summary:String(r.summary||'').slice(0,240),notes:String(r.fit_notes||'').slice(0,80)};P.on=true;
@@ -1053,7 +1077,7 @@ $('#prodForm').addEventListener('change',async e=>{const t=e.target;
  if(t.id==='shotIn'){await addShots([...t.files]);t.value='';return}
  if(t.id==='pUrl'){P.url=t.value.trim();renderProduct();save();return}
  if(t.dataset.sel!=null){P.sel=+t.dataset.sel;P.on=true;$$('.sizes tbody tr').forEach((tr,i)=>tr.classList.toggle('sel',i===P.sel));refresh(1);return}
- if(t.dataset.dec!=null){const d=P.spec.decals[+t.dataset.dec];if(t.dataset.dk==='pos')d.pos=t.value;if(t.dataset.dk==='w')d.w=clamp(+t.value||8,1,40);refresh(1);return}
+ if(t.dataset.dec!=null){const d=P.spec.decals[+t.dataset.dec];delete d.proj;if(t.dataset.dk==='pos')d.pos=t.value;if(t.dataset.dk==='w')d.w=clamp(+t.value||8,1,40);refresh(1);return}
  if(t.dataset.s!=null){setSpec(P.spec,t.dataset.s,t.type==='checkbox'?t.checked:t.value);P.color=P.spec.fabric.base;P.on=true;if(t.type==='checkbox'||/closure|stripes.where/.test(t.dataset.s))renderProduct();refresh(1);return}
  const k=t.dataset.p;if(!k)return;if(k==='flat')P.flat=t.checked;else P[k]=t.value;
  if(k==='cat'||k==='type'){P.on=true;renderProduct()}refresh(1)});
@@ -1139,7 +1163,7 @@ function renderClForm(){const el=$('#clForm');el.hidden=!CL.open;if(!CL.open)ret
 async function addClShots(files){for(const f of files){if(!/^image\//.test(f.type))continue;try{const im=await loadImg(f);CL.shots.push(thumb(im,1600))}catch(e){}}CL.shots=CL.shots.slice(-6);CL.msg='';renderClForm()}
 async function buildClosetItem(){if(!CL.shots.length){CL.bad=true;CL.msg='Add at least one screenshot with the product photo.';renderClForm();return}
  CL.busy=true;CL.bad=false;CL.msg='Claude is reading the page. This can take up to a minute.';renderClForm();
- try{const r=await askClaude(storePrompt(CL.url,CL.text,CL.shots.length),CL.shots,{url:CL.url,text:CL.text,progress:m=>{CL.msg=m;renderClForm()}});if(!r||typeof r!=='object')throw{code:'invalid_json'};const cat=CATS[r.category]?r.category:'top',spec=cleanSpec(r.style,cat,defSpec(cat));await applyVisuals(r,CL.shots,spec);
+ try{const r=await askClaude(storePrompt(CL.url,CL.text,CL.shots.length),CL.shots,{url:CL.url,text:CL.text,progress:m=>{CL.msg=m;renderClForm()}});if(!r||typeof r!=='object')throw{code:'invalid_json'};const cat=CATS[r.category]?r.category:'top',spec=cleanSpec(r.style,cat,defSpec(cat));await applyVisuals(r,CL.shots,spec,cat);
   const ix=Number.isInteger(r.photo_index)&&CL.shots[r.photo_index]?r.photo_index:0,im=await loadImgSrc(CL.shots[ix]),chart=parseChart(r.chart);if(chart&&chart.sizes.some(z=>CATS[cat].f.some(f=>{const q=parseR(z[f]);return q&&q.lo!=null})))chart.type='body';
   const it={id:uid(),name:String(r.name||'New item').slice(0,40),cat,spec,color:spec.fabric.base,img:thumb(im,800),url:/^https:\/\//i.test(CL.url)?CL.url:'',chart,own:chart?bestIdx(cat,spec,chart,'regular'):null,read:1};
   C.unshift(it);Object.assign(CL,{open:false,url:'',shots:[],text:'',busy:false,msg:'',bad:false});renderClForm();refresh(1)}
@@ -1155,7 +1179,7 @@ ${SPEC_RULES}
 Return ONLY one JSON object: {"name":string (short, e.g. "Navy cable-knit sweater"),"category":"top"|"outer"|"bottom"|"shorts"|"skirt"|"dress"|"shoes",${SPEC_SCHEMA},${VIS_SCHEMA}}
 The photo is image 0.
 ${VIS_RULES}`;
- try{const r=await askClaude(prompt,[c.img],{url:'',text:'',progress:()=>{}});if(!r||typeof r!=='object')throw{code:'invalid_json'};if(CATS[r.category]){for(const k in W)if(W[k]===c.id&&CATS[r.category].slot!==k)W[k]=null;c.cat=r.category}if(r.name)c.name=String(r.name).slice(0,40);c.spec=cleanSpec(r.style,c.cat,defSpec(c.cat));await applyVisuals(r,[c.img],c.spec);c.color=c.spec.fabric.base;c.read=1}
+ try{const r=await askClaude(prompt,[c.img],{url:'',text:'',progress:()=>{}});if(!r||typeof r!=='object')throw{code:'invalid_json'};if(CATS[r.category]){for(const k in W)if(W[k]===c.id&&CATS[r.category].slot!==k)W[k]=null;c.cat=r.category}if(r.name)c.name=String(r.name).slice(0,40);c.spec=cleanSpec(r.style,c.cat,defSpec(c.cat));await applyVisuals(r,[c.img],c.spec,c.cat);c.color=c.spec.fabric.base;c.read=1}
  catch(e){c.err=(ERRTXT[e&&e.code]||'Could not read it.')}c.busy=false;delete c.sample;refresh(1)}
 $('#clIn').addEventListener('change',async e=>{const added=[];for(const f of e.target.files){try{const im=await loadImg(f);const col=domColor(im);const it={id:uid(),name:f.name.replace(/\.[^.]+$/,'').slice(0,40),cat:'top',color:col,spec:cleanSpec({fabric:{base:col}},'top'),img:thumb(im,800)};C.unshift(it);added.push(it)}catch(err){}}e.target.value='';renderCloset();save();
  for(const it of added.slice(0,4))await readItem(it)});
