@@ -41,7 +41,7 @@ Drape is a single file, `index.html`, written in plain HTML, CSS and JavaScript:
 
 ## Limitations
 
-- **"Build it with Claude" only works when the app is opened inside Claude** (claude.ai), where it uses the viewer's own Claude account. On this GitHub Pages site the button shows a message, and you can fill in the garment details and size chart by hand.
+- **Two ways to build a product from screenshots.** Inside Claude (claude.ai), "Build it with Claude" uses the viewer's own Claude account. Everywhere else, including this GitHub Pages site, "Build it" runs an **on-device reader** with no account, key or cost: [Tesseract.js](https://tesseract.projectnaptha.com/) reads the size chart, and [CLIP](https://huggingface.co/Xenova/clip-vit-base-patch32) via [Transformers.js](https://huggingface.co/docs/transformers.js) recognises the garment (category, sleeves, neckline, leg shape, pattern, fabric, fit, stripes, logos). Colours come from the photo's pixels, and chest logos are found and cut out automatically. The first use downloads about 90 MB of model files, which the browser then caches. It's less precise than Claude, so check the details it picks.
 - The app can't open store links directly, because browsers block one site from loading another. Screenshots stand in for the link.
 - Garments are a close likeness, not a photo: folds are fixed shapes rather than simulated cloth.
 - The photo scan on the body step is only a reference image for now. It does not measure you.
@@ -54,6 +54,7 @@ Download `index.html` and open it in a browser. An internet connection is needed
 
 - [ ] Test the size picks with 10–15 people against sizes they already own
 - [ ] Browser extension that reads product pages directly, with no screenshots
-- [ ] Small server so product reading works outside Claude (Anthropic API)
+- [x] Product reading outside Claude (on-device reader)
+- [ ] Optional Claude API mode for sharper reading outside Claude
 - [ ] Photo-realistic try-on with an AI image model
 - [ ] Body measurements from a photo
