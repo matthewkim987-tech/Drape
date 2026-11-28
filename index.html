@@ -75,6 +75,7 @@ h3 small,.note{font-weight:400;color:var(--mute);font-size:14px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--soft);flex-wrap:wrap}
 .seg button{border:0;background:none;border-radius:999px;padding:0 14px;min-height:38px;cursor:pointer;font-weight:600;font-size:14px}
 .vseg{position:absolute;left:16px;top:74px;flex-direction:column;flex-wrap:nowrap;border-radius:22px;z-index:2}.vseg button{width:64px;padding:0 8px}
+.layers{border:1px solid var(--line);border-radius:14px;padding:4px 14px 14px;margin-bottom:18px;background:var(--soft)}.layers h3{margin-top:12px}.lyr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}.lyr .lk{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut,#777);min-width:54px}.lyr .btn{margin-left:auto}
 .seg button.on{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .sw{display:flex;gap:10px;flex-wrap:wrap}
 .sw button{width:40px;height:40px;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--line);cursor:pointer}
@@ -618,7 +619,7 @@ function build(){if(!R3.root)return;const root=R3.root;
  const decalsAt=(sp,set)=>(sp.decals||[]).filter(d=>set.includes(d.pos));
  const sw=(sp)=>sp.stripes&&sp.stripes.where!=='none'?sp.stripes:null;
  function torsoPiece(y0,y1,aFn,eFn,th,sp,o={}){const n=120,pts=[],cols=[];for(let i=0;i<=n;i++){const y=lerp(y0,y1,i/n);pts.push([aFn(y),y]);if(heat)cols.push(col(cls(eFn(y),th)))}
-  const upd=[];for(let i=0;i<=N;i++){const y=i/N*h;if(y>=y0&&y<=y1)upd.push([i,aFn(y)])}upd.forEach(([i,a])=>{if(a>TU[i])TU[i]=a});
+  const upd=[];for(let i=0;i<=N;i++){const y=i/N*h;if(y>=y0&&y<=y1)upd.push([i,aFn(y)*(1+(o.fold?o.fold(y):0))+(o.fold?.002:0)])}upd.forEach(([i,a])=>{if(a>TU[i])TU[i]=a});
   const me=glathe(pts,{mat:heat?heatMat():fabMat(sp.fabric),tile:tileM(sp.fabric),cols:heat?cols:null,fold:o.fold,foldN:o.foldN,warp:o.warp});root.add(me);return me}
  const surfOf=(aFn,fold,fq=8)=>(t,y,off=.0015)=>{const a=aFn(y)*foldF(t,y,fold?fold(y):0,fq)+off;return V3(Math.sin(t)*a*WXF(y),y,Math.cos(t)*a*.75)};
  const ribF=sp=>({...sp.fabric,texture:'ribbed',photo:null,pattern:sp.rib_color?'solid':(sp.fabric.pattern==='heather'?'heather':'solid'),base:sp.rib_color||sp.fabric.base});
@@ -648,16 +649,19 @@ function build(){if(!R3.root)return;const root=R3.root;
  function topPiece(g0,layer){const g=fillG({...g0},b),sp=g.spec,f=sp.fabric;const hem=Math.max(.05*h,hemAt(g.length,L)),pad=1+.014*layer,neckTop=.848*h;
   const flare={pencil:.95,'a-line':1.28,pleated:1.38,flared:1.6}[sp.skirt]||1.28;
   const Cg=y=>y>=L.chest?g.chest:y>=L.waist?lerp(g.waist,g.chest,(y-L.waist)/(L.chest-L.waist)):y>=L.hip?lerp(g.hips,g.waist,(y-L.hip)/(L.waist-L.hip)):g.cat==='dress'?g.hips*(1+(flare-1)*Math.min(1,(L.hip-y)/(L.hip-.1*h))):g.hips*(sp.hem==='flared'?1+.25*Math.min(1,(L.hip-y)/(.1*h)):1);
-  const base=y=>Math.max(gi(TU,y,h)*pad+.002,legCover(y)),ca=Math.max(cm(g.chest)/K,gi(TU,L.chest,h)*pad+.002);
-  const aFn=y=>{if(y>=L.chest){const t=Math.min(1,(y-L.chest)/(L.shoulder-.005*h-L.chest)),s3=t*t*(3-2*t);return Math.max(base(y)+.001,lerp(ca,base(y)+.002,s3))}let a=Math.max(base(y),cm(Cg(y))/K);if(sp.hem==='ribbed'&&y<hem+.035*h)a=Math.max(base(y),a*.96);return a};
+  const TUh=TU.slice(),hw=Math.max(2,Math.round(.06*N));for(let i=0;i<=N;i++){if(i/N*h>=L.chest)continue;let m=TU[i];for(let j=Math.max(0,i-hw);j<=Math.min(N,i+hw);j++){if(j/N*h>=L.chest)continue;const v=TU[j]*(1-Math.abs(i-j)/hw*.05);if(v>m)m=v}TUh[i]=m}
+  const BA=[];for(let i=0;i<=N;i++)BA[i]=Math.max(TUh[i]*pad+.002,legCover(i/N*h));{const hi=Math.min(N,Math.round(L.hip/h*N)),dd=.12*h/N;for(let i=hi-1;i>=0;i--)BA[i]=Math.max(BA[i],BA[i+1]-dd)}
+  const base=y=>gi(BA,y,h),ca=Math.max(cm(g.chest)/K,gi(TU,L.chest,h)*pad+.002);
+  const loose=clamp((g.chest-b.chest)/400,.004,.035),fq=sp.skirt==='pleated'&&g.cat==='dress'?18:8;
+  const fold=y=>y>L.chest?0:(g.cat==='dress'&&y<L.hip?(sp.skirt==='pleated'?.05:.03):loose)*clamp((L.chest-y)/(L.chest-hem),0,1);
+  const aFn0=y=>{if(y>=L.chest){const t=Math.min(1,(y-L.chest)/(L.shoulder-.005*h-L.chest)),s3=t*t*(3-2*t);return Math.max(base(y)+.001,lerp(ca,base(y)+.002,s3))}let a=Math.max(base(y),cm(Cg(y))/K);if(sp.hem==='ribbed'&&y<hem+.035*h)a=Math.max(base(y),a*.96);return a};
+  const aFn=y=>Math.max(aFn0(y),base(y)/(1-.98*fold(y)));
   const chE=g.chest-b.chest,eFn=y=>y>=L.chest||y<L.crotch&&g.cat!=='dress'?chE:y<L.crotch?g.hips-b.hips:Cg(y)-bodyC(y);
   const NL=sp.collar==='lapel'?'lapel':sp.closure==='wrap'?'wrap':sp.neckline,vb=neckTop-({v:.09,wrap:.12,lapel:g.cat==='outer'?.22:.17}[NL]||0)*h,VW=NL==='wrap'?.42:.5;
   const nb=t=>{const at=Math.abs(t);if((NL==='v'||NL==='wrap'||NL==='lapel')&&at<VW)return vb+at/VW*(neckTop-vb);
    if(NL==='scoop'&&at<1.3)return neckTop-.06*h*Math.max(0,Math.cos(t*1.2));if(NL==='square'&&at<.6)return neckTop-.05*h;if(NL==='boat'&&at<1.35)return neckTop-.02*h*Math.cos(t);return neckTop};
   const lift=t=>sp.hem==='curved'?.045*h*Math.sin(t)**2:0;
   const warp=(x,y,z)=>{let t=Math.atan2(x,z),r=Math.hypot(x,z),ny=y+lift(t)*clamp(1-(y-hem)/(.12*h),0,1);const lim=nb(t);if(ny>lim)ny=lim;if(ny!==y)r*=aFn(ny)/Math.max(1e-4,aFn(y));if(sp.closure==='open'&&Math.abs(t)<.1)t=(t<0?-1:1)*.1;return[Math.sin(t)*r,ny,Math.cos(t)*r]};
-  const loose=clamp((g.chest-b.chest)/400,.004,.035),fq=sp.skirt==='pleated'&&g.cat==='dress'?18:8;
-  const fold=y=>y>L.chest?0:(g.cat==='dress'&&y<L.hip?(sp.skirt==='pleated'?.05:.03):loose)*clamp((L.chest-y)/(L.chest-hem),0,1);
   torsoPiece(hem,neckTop,aFn,eFn,TH.top,sp,{warp,foldN:fq,fold});
   sleeves(sp,g.cat,cls(chE,TH.top));if(heat)return;
   const S2=surfOf(aFn,fold,fq),dk=darkHex(f.base),th=darkHex(f.base,.86),knit=knitLike(f);
@@ -813,7 +817,7 @@ function build(){if(!R3.root)return;const root=R3.root;
   if(!o.bottom&&!o.dress){const pts=[];for(let i=0;i<=24;i++){const y=lerp(L.crotch-.02*h,L.hip+.03*h,i/24);pts.push([Math.max(.004,gi(TU,y,h)*1.012+.0015)*(y<L.crotch?Math.sqrt(clamp((y-(L.crotch-.02*h))/(.02*h),0,1)):1),y])}root.add(glathe(pts,{mat:um(),tile:.08,seg:96}))}
   if(F&&!o.top&&!o.dress&&!o.outer){const pts=[];for(let i=0;i<=16;i++){const y=lerp(L.chest-.045*h,L.chest+.03*h,i/16);pts.push([gi(TU,y,h)*1.01+.0015,y])}root.add(glathe(pts,{mat:um(),tile:.08,seg:96}))}}
  const mark=(n0,top,bot,amt)=>{if(heat||amt<=0)return;for(let i=n0;i<root.children.length;i++)root.children[i].traverse(m=>{if(m.isMesh)m.material=Array.isArray(m.material)?m.material.map(q=>swingPatch(q,top,bot,amt)):swingPatch(m.material,top,bot,amt)})};
- let n0=root.children.length;if(o.bottom){bottomPiece(o.bottom);if(o.bottom.cat==='skirt')mark(n0,L.hip,L.hip-.5*h,1)}
+ let n0=root.children.length;if(o.bottom){const tu0=TU.slice();bottomPiece(o.bottom);for(let i=0;i<TU.length;i++)if(TU[i]>tu0[i]+1e-6)TU[i]=TU[i]*1.016+.0085;if(o.bottom.cat==='skirt')mark(n0,L.hip,L.hip-.5*h,1)}
  n0=root.children.length;if(o.dress){topPiece(o.dress,2);mark(n0,L.waist,L.waist-.6*h,1)}else if(o.top)topPiece(o.top,2);
  n0=root.children.length;if(o.outer){topPiece(o.outer,3);const gl=fillG({...o.outer},b);if(hemAt(gl.length,L)<L.crotch)mark(n0,L.hip,L.hip-.55*h,.75)}
  if(o.shoes)shoePiece(o.shoes);
@@ -835,7 +839,17 @@ $('#spinB').addEventListener('click',e=>{V.spin=!V.spin;e.currentTarget.setAttri
 $('#heatB').addEventListener('click',e=>{V.heat=!V.heat;e.currentTarget.setAttribute('aria-pressed',V.heat);build()});
 $('#tapeB').addEventListener('click',e=>{V.tape=!V.tape;e.currentTarget.setAttribute('aria-pressed',V.tape);build()});
 $('#zoomSeg').addEventListener('click',e=>{const zz=e.target.closest('[data-zz]');if(zz){R3.zf=clamp((R3.zf||1)*+zz.dataset.zz,.35,1.8);return}const z=e.target.closest('[data-z]');if(!z)return;V.zoom=z.dataset.z;R3.zf=1;$$('#zoomSeg [data-z]').forEach(x=>x.classList.toggle('on',x===z))});
-function renderChip(){const r=P.sizes[P.sel];$('#chip').innerHTML=r?`<div class="pill">${P.on?'Trying on':'Not wearing'} <b>${esc(P.name||'Product')}</b> · ${esc(r.s)}<button class="btn sm" id="chipT">${P.on?'Take off':'Put on'}</button></div>`:'';
+function itemSize(c){return c&&c.chart&&c.chart.sizes[c.own]?c.chart.sizes[c.own].s:''}
+function keptItems(){const s=slots();return['outer','top','dress','bottom'].filter(k=>s[k]&&s[k]!=='P').map(k=>({k,c:C.find(x=>x.id===s[k])})).filter(x=>x.c&&x.c.trial)}
+function blankProduct(cat){const p=mkPreset(PRESETS.length-1),sz=cat==='bottom'||cat==='shorts'?['30','32','34']:cat==='shoes'?['9','10','11']:['S','M','L'];return{...p,cat,name:'',url:'',spec:cleanSpec({},cat),color:'#7a7a7a',sizes:sz.map(s=>({s})),sel:1,on:false,thumb:null,desc:null,shots:[],text:'',type:cat==='shoes'?'body':'garment',units:'in'}}
+function keepAndNext(cat){if(P.on&&P.sizes[P.sel]){const it={id:uid(),name:String(P.name||CATS[P.cat].l).slice(0,40),cat:P.cat,spec:JSON.parse(JSON.stringify(P.spec)),color:P.spec.fabric.base,img:P.thumb||null,url:P.url||'',chart:{units:P.units,type:P.type,flat:P.flat,sizes:JSON.parse(JSON.stringify(P.sizes))},own:P.sel,read:1,trial:1};
+  C.unshift(it);const sl=CATS[P.cat].slot;W[sl]=it.id;if(sl==='dress'){W.top=W.bottom=null}if(sl==='top'||sl==='bottom')W.dress=null}
+ P=blankProduct(cat);readState={busy:false,msg:'',bad:false};renderProduct();refresh(1);setTimeout(()=>{$('#prodForm').scrollIntoView({behavior:'smooth',block:'start'});$('#pUrl')?.focus({preventScroll:true})},60)}
+function layersHTML(){const s=slots(),rows=['outer','top','dress','bottom','shoes'].filter(k=>s[k]).map(k=>{const p=s[k]==='P',c=p?null:C.find(x=>x.id===s[k]);return`<div class="lyr"><span class="lk">${SLN[k]}</span><b>${esc(p?(P.name||'This product'):c?.name||'')}</b>${p?`<span class="note">size ${esc(P.sizes[P.sel]?.s||'')} · this product</span>`:itemSize(c)?`<span class="note">size ${esc(itemSize(c))}${c.trial?' · from the store':''}</span>`:''}<button class="btn sm" data-off="${k}">Take off</button></div>`}).join('');
+ const can=P.on&&P.sizes[P.sel],ps=CATS[P.cat].slot,nx=[['top','A top or shirt'],['outer',ps==='top'||ps==='dress'?'A jacket over it':'A jacket'],['bottom','Jeans or pants'],['shoes','Shoes']].filter(([c])=>CATS[c].slot!==ps);
+ return`<div class="layers"><h3>On the model <small>try several pieces together</small></h3>${rows||'<p class="note">Nothing on yet.</p>'}
+ <div class="opts" style="margin-top:10px;align-items:center"><span class="note" style="flex-basis:100%">${can?`Keep ${esc(P.name||'this piece')} on and add another product:`:'Start another product:'}</span>${nx.map(([c,l])=>`<button class="btn sm ${can?'ink':''}" data-next="${c}">+ ${l}</button>`).join('')}</div></div>`}
+function renderChip(){const lb=$('#layersBox');if(lb)lb.innerHTML=layersHTML();const r=P.sizes[P.sel],k=keptItems().map(x=>`${esc(x.c.name)}${itemSize(x.c)?' '+esc(itemSize(x.c)):''}`);$('#chip').innerHTML=r||k.length?`<div class="pill">${k.length?`Wearing <b>${k.join(' + ')}</b>${P.on&&r?' + ':''}`:''}${P.on&&r?`${k.length?'':'Trying on '}<b>${esc(P.name||'Product')}</b> · ${esc(r.s)}`:k.length?'':`Not wearing <b>${esc(P.name||'Product')}</b>`}${r?`<button class="btn sm" id="chipT">${P.on?'Take off':'Put on'}</button>`:''}</div>`:'';
  $('#chipT')?.addEventListener('click',()=>{P.on=!P.on;refresh(1)})}
 $('.steps').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(!t)return;V.tab=t.dataset.t;$$('.steps button').forEach(x=>x.setAttribute('aria-selected',x===t));['body','product','closet'].forEach(k=>$('#t-'+k).hidden=k!==V.tab)});
 
@@ -1042,7 +1056,7 @@ function setSpec(spec,path,v){if(path==='rib_on'){spec.rib_color=v?'#f4f4f0':nul
  if(path==='buttons'){spec.buttons=clamp(parseInt(v)||0,0,12);return}if(path.startsWith('fabric.'))spec.fabric[path.slice(7)]=v;else spec[path]=v}
 const shadeHex=hex=>{const n=parseInt(hex.slice(1),16),l=(.3*(n>>16&255)+.59*(n>>8&255)+.11*(n&255))/255;return l>.55?'#161616':'#f4f4f4'};
 function renderProduct(){const f=CATS[P.cat].f,okUrl=/^https:\/\//i.test(P.url||'');
- $('#prodForm').innerHTML=`<h3><span class="stepn">1</span>Product link</h3>
+ $('#prodForm').innerHTML=`<div id="layersBox">${layersHTML()}</div><h3><span class="stepn">1</span>Product link</h3>
  <div class="read"><input class="txt" id="pUrl" type="url" inputmode="url" placeholder="Paste the product page link" value="${esc(P.url)}" style="flex:1;min-width:220px">${okUrl?`<a class="btn" href="${esc(P.url)}" target="_blank" rel="noopener">Open page ↗</a>`:''}</div>
  <h3><span class="stepn">2</span>Photos and size chart <small>screenshots from the product page</small></h3>
  <div class="drop" id="drop"><div class="read"><label class="btn">Add screenshots<input type="file" id="shotIn" accept="image/png,image/jpeg,image/webp" multiple></label><span class="note">or drop them here, or paste with Ctrl/⌘+V. Add the front photo, a close-up if there is one, and the size chart.</span></div>
@@ -1066,6 +1080,8 @@ function renderProduct(){const f=CATS[P.cat].f,okUrl=/^https:\/\//i.test(P.url||
  renderReport()}
 async function addShots(files){for(const f of files){if(!/^image\//.test(f.type))continue;try{const im=await loadImg(f);P.shots.push({src:thumb(im,1600)})}catch(e){}}P.shots=P.shots.slice(-6);readState={busy:false,bad:false,msg:P.shots.length?'Ready. Press Build it with Claude.':''};renderProduct()}
 $('#prodForm').addEventListener('click',e=>{const t=e.target;
+ const nx=t.closest('[data-next]');if(nx){keepAndNext(nx.dataset.next);return}
+ const off=t.closest('[data-off]');if(off){const k=off.dataset.off;if(slots()[k]==='P')P.on=false;else W[k]=null;renderProduct();refresh(1);return}
  if(t.closest('#readB')){readProduct();return}
  const dk=t.closest('[data-dk=del]');if(dk){P.spec.decals.splice(+dk.dataset.dec,1);renderProduct();refresh(1);return}
  const rs=t.closest('[data-rs]');if(rs){P.shots.splice(+rs.dataset.rs,1);renderProduct();return}
