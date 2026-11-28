@@ -1,1 +1,59 @@
 # Drape
+
+**See how clothes fit, and what they go with, before you buy.**
+
+Drape is a virtual fitting room for online shopping. You build a 3D model of your body from your measurements. Then you add any product from any store, and Drape tells you which size to buy and shows the garment on your model. It also builds outfits from the clothes you already own.
+
+**Live app:** https://matthewkim987-tech.github.io/Drape/
+
+## What it does
+
+### 1. Your body
+- Build a model from height and weight, with optional tape-measure numbers (chest, waist, hips, inseam, shoulders, foot length). Blank fields are estimated.
+- Choose your skin tone, hairstyle and hair colour.
+- Set your usual fit (slim, regular, relaxed).
+- Set **your proportions**: where you like jackets and tops to end, for example just above the hip. Drape converts that into the garment length to look for on size charts.
+- View the model from any angle: drag to orbit, use the tape-measure dials, or jump to front, side, back, above or below.
+
+### 2. Try a product
+- Paste the product link and add screenshots of the product page (photo and size chart).
+- **Build it with Claude** reads the screenshots, works out how the garment is made, and builds it in 3D:
+  - the cut: neckline, collar, closure, sleeves, cuffs, hem, pockets, rise and leg shape (skinny through balloon and baggy)
+  - the fabric: pattern, colours, weave, sheen
+  - real logos and prints, cut from your photo and placed where they sit on the garment
+  - contrast stripes and ribbing
+- Reads the brand's size chart, including ranges like "38–40", and recommends a size, with a "Why this size" breakdown.
+- **How do you want to wear it?** Pick slim, regular, boxy, oversized, longer or cropped, and Drape shows which size gives that look.
+- **Fit map** colours the garment by tightness. **Tape lines** show where you're measured and where your preferred hem line sits.
+- If you know your size in a brand, **Fit my model to it** adjusts your measurements to match.
+
+### 3. Closet & outfits
+- Add clothes you own from photos, or from a store link and screenshots. Claude builds each one, and you can set the size you own.
+- Put items on your model, and see outfits built around the piece you're shopping for, ranked by colour harmony.
+
+## How it works
+
+Drape is a single file, `index.html`, written in plain HTML, CSS and JavaScript:
+
+- **3D:** [three.js](https://threejs.org/) (r128) draws the body, the garments, the lighting and the shadows. Garments are generated from measurements and a style description: lathe-based body pieces, seams, stitching, collars, pockets, buttons, zips and lofted shoes. Fabric textures (denim twill, jersey, ribbing, wool and so on) are drawn procedurally.
+- **Sizing:** compares each size's garment or body measurements with yours, scored by your fit preference and length line.
+- **Storage:** everything is saved in your own browser (`localStorage`). There is no server and no account, and nothing is uploaded.
+
+## Limitations
+
+- **"Build it with Claude" only works when the app is opened inside Claude** (claude.ai), where it uses the viewer's own Claude account. On this GitHub Pages site the button shows a message, and you can fill in the garment details and size chart by hand.
+- The app can't open store links directly, because browsers block one site from loading another. Screenshots stand in for the link.
+- Garments are a close likeness, not a photo: folds are fixed shapes rather than simulated cloth.
+- The photo scan on the body step is only a reference image for now. It does not measure you.
+
+## Run it locally
+
+Download `index.html` and open it in a browser. An internet connection is needed to load three.js and the font.
+
+## Roadmap
+
+- [ ] Test the size picks with 10–15 people against sizes they already own
+- [ ] Browser extension that reads product pages directly, with no screenshots
+- [ ] Small server so product reading works outside Claude (Anthropic API)
+- [ ] Photo-realistic try-on with an AI image model
+- [ ] Body measurements from a photo

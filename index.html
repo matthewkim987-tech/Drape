@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drape fitting room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a shipped shopping app — calm, exact, a little tactile
+   IDEA: a tailor's fitting room: tape measure, chalk marks, the mirror
+   PICTURE: your live 3D mannequin wearing the piece, turned on a tape-measure dial
+   COLOUR and TYPE: white and ink, tape-yellow accent, fit-map hues only for fit; Figtree throughout
+   LAYOUT: stage left and sticky, three numbered steps right; stage on top on phones */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#111111);--ink:light-dark(#151515,#f1f1f1);--mute:light-dark(#5d6066,#a2a2a2);
+--line:light-dark(#e4e2dd,#2c2c2c);--soft:light-dark(#f6f5f2,#1a1a1a);--card:light-dark(#ffffff,#171717);
+--s1:light-dark(#f3f1ec,#1e1e1e);--s2:light-dark(#dedad2,#0c0c0c);--tape:#f2c230;--tapeInk:#2a2100}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:100vh}
+header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.logo i{width:22px;height:22px;border-radius:50%;background:var(--tape);display:inline-block;box-shadow:inset 0 0 0 5px var(--bg),inset 0 0 0 7px var(--tape)}
+.top p{margin:0;color:var(--mute);font-size:14px}
+[hidden]{display:none!important}
+.stage{position:sticky;top:0;height:100vh;background:radial-gradient(120% 90% at 50% 30%,var(--s1),var(--s2));overflow:hidden;border-right:1px solid var(--line)}
+.view{position:absolute;inset:0;cursor:grab;touch-action:none}.view:active{cursor:grabbing}
+.view canvas{width:100%!important;height:100%!important;display:block}
+.chip{position:absolute;left:16px;top:16px;right:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+.chip>*{pointer-events:auto}
+.pill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 14px;font-size:14px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.07)}
+.pill b{font-weight:700}
+.tools{position:absolute;right:16px;top:64px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.tg{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px;font-weight:600}
+.tg[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.legend{position:absolute;left:16px;bottom:118px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;display:grid;gap:4px}
+.legend span{display:flex;gap:8px;align-items:center}.legend i{width:12px;height:12px;border-radius:3px}
+.ref{position:absolute;right:16px;bottom:118px;margin:0;width:120px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;font-size:13px}
+.ref img{width:100%;border-radius:8px;display:block;aspect-ratio:3/4;object-fit:cover}
+.ref figcaption{display:flex;justify-content:space-between;align-items:center;padding:4px 2px 0}
+.ref button{border:0;background:none;cursor:pointer;font-size:18px;line-height:1;padding:4px}
+.dial{position:absolute;left:0;right:0;bottom:0;padding:14px 16px 18px;display:grid;gap:10px;background:linear-gradient(transparent,color-mix(in srgb,var(--s2) 70%,transparent))}
+.dial .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dial .row .sp{flex:1}
+.tape{position:relative;height:44px;border-radius:6px;background:var(--tape);color:var(--tapeInk);box-shadow:0 6px 20px rgba(0,0,0,.18),inset 0 -2px 0 rgba(0,0,0,.12);overflow:hidden}
+.tape .ticks{position:absolute;inset:0;background:
+ repeating-linear-gradient(90deg,rgba(42,33,0,.75) 0 1.5px,transparent 1.5px calc(100%/36)),
+ repeating-linear-gradient(90deg,rgba(42,33,0,.4) 0 1px,transparent 1px calc(100%/72));
+ -webkit-mask:linear-gradient(#000 0 0) top/100% 14px no-repeat;mask:linear-gradient(#000 0 0) top/100% 14px no-repeat}
+.tape .nums{position:absolute;left:0;right:0;bottom:4px;display:flex;justify-content:space-between;padding:0 6px;font-size:12px;font-weight:700;pointer-events:none}
+.tape input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.tape .cur{position:absolute;top:0;bottom:0;width:3px;background:#d1242f;transform:translateX(-1.5px);pointer-events:none}
+.angv{font-weight:800;font-variant-numeric:tabular-nums;min-width:4ch;text-align:right}
+.panel{padding:clamp(18px,3vw,36px) max(3vw,16px) 60px}
+.steps{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:22px;overflow-x:auto}
+.steps button{flex:none;border:0;background:none;padding:12px 4px 12px;margin-right:16px;cursor:pointer;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;display:flex;gap:8px;align-items:center;min-height:44px}
+.steps button b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;background:var(--soft);color:var(--ink)}
+.steps button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+.steps button[aria-selected=true] b{background:var(--tape);color:var(--tapeInk)}
+h2{font-size:32px;line-height:1.05;margin:0 0 6px;letter-spacing:-.02em;text-wrap:balance}
+h3{font-size:17px;margin:26px 0 10px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+h3 small,.note{font-weight:400;color:var(--mute);font-size:14px}
+.lede{color:var(--mute);margin:0 0 18px;max-width:60ch}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.fld{display:grid;gap:5px;font-size:14px;font-weight:600}
+.pair{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--card);padding-right:10px}
+.pair:focus-within,select:focus,.txt:focus{outline:2px solid var(--ink);outline-offset:1px}
+.pair input{flex:1;border:0;background:none;padding:10px 12px;font-size:16px;min-height:44px;outline:none;width:100%}
+.pair em{font-style:normal;color:var(--mute);font-weight:500;font-size:14px}
+.txt,select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;font-size:16px;min-height:44px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--soft);flex-wrap:wrap}
+.seg button{border:0;background:none;border-radius:999px;padding:0 14px;min-height:38px;cursor:pointer;font-weight:600;font-size:14px}
+.seg button.on{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.sw{display:flex;gap:10px;flex-wrap:wrap}
+.sw button{width:40px;height:40px;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.sw button.on{box-shadow:0 0 0 2px var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;font-size:15px}
+.btn.ink{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn input[type=file]{display:none}
+button:focus-visible,.btn:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.photo{display:flex;gap:14px;align-items:center;padding:14px;border:1px dashed var(--line);border-radius:12px;background:var(--soft)}
+.photo img{width:56px;height:72px;object-fit:cover;border-radius:8px}
+.scroll{overflow-x:auto}
+table.sizes{width:100%;border-collapse:collapse;font-size:15px}
+.sizes th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:6px 4px;white-space:nowrap}
+.sizes td{padding:4px;border-top:1px solid var(--line);vertical-align:middle}
+.sizes input[type=text],.sizes input[type=number]{width:100%;min-width:72px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:8px;font-size:16px;text-align:right}
+.sizes input[data-f=s]{text-align:left;font-weight:700}
+.sizes input[type=radio]{width:20px;height:20px;accent-color:var(--ink)}
+.sizes tr.sel td{background:var(--soft)}
+.sizes td.bd{font-size:12px;font-weight:800;white-space:nowrap}
+.sizes tr.rec td.bd::after{content:'Best';background:var(--tape);color:var(--tapeInk);padding:3px 7px;border-radius:999px}
+.x{border:0;background:none;cursor:pointer;width:36px;height:36px;border-radius:8px;color:var(--mute);font-size:20px}
+.recbox{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 18px;border-radius:14px;background:var(--ink);color:var(--bg);margin-top:22px}
+.recbox small{display:block;opacity:.75;font-size:13px}.recbox strong{font-size:40px;line-height:1;margin-right:10px}
+.recbox .btn{background:var(--tape);color:var(--tapeInk);border-color:var(--tape)}
+.tag{font-size:14px;opacity:.8}
+.fitrows{display:grid;gap:4px}
+.fr{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.fr .txt2{grid-column:2/-1;color:var(--mute)}
+.bar{position:relative;height:8px;border-radius:99px;background:linear-gradient(90deg,#e5484d 0 22%,#f5a524 22% 33%,#30a46c 33% 56%,#3e8ed0 56% 78%,#8e4ec6 78%);opacity:.9}
+.bar i{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:var(--card);border:3px solid var(--ink);transform:translate(-50%,-50%)}
+.fr .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fr .v small{display:block;color:var(--mute);font-size:13px}
+.split{display:flex;height:34px;border-radius:8px;overflow:hidden;font-size:13px;font-weight:700;margin:6px 0 8px}
+.split div{display:flex;align-items:center;padding:0 10px;white-space:nowrap}
+.split .a{background:var(--ink);color:var(--bg)}.split .b{background:var(--soft);flex:1}
+.closet{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.item{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;display:grid}
+.item.on{outline:2px solid var(--ink)}
+.item img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--soft)}
+.item .b{padding:8px;display:grid;gap:6px}
+.item .b input[type=text],.item select{min-height:36px;padding:6px 8px;font-size:15px;border:1px solid var(--line);border-radius:8px;background:var(--card);width:100%}
+.item .r{display:flex;gap:6px;align-items:center}
+.item input[type=color]{width:36px;height:36px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--card)}
+.wearing{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+.wearing span{font-size:14px;padding:6px 10px;border-radius:999px;background:var(--soft)}
+.outfits{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.of{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px;background:var(--card)}
+.of .th{display:flex;gap:6px}.of .th img{width:52px;height:52px;border-radius:8px;object-fit:cover;border:1px solid var(--line)}
+.of p{margin:0;font-size:14px;color:var(--mute)}.of b{font-size:15px}
+.dots{display:flex;gap:3px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots i.f{background:var(--ink)}
+.empty{padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--mute);background:var(--soft)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:var(--ink)}
+.opts{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+.err{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute)}
+.vtape{position:absolute;right:16px;top:250px;bottom:150px;width:44px;border-radius:6px;background:var(--tape);color:var(--tapeInk);box-shadow:0 6px 20px rgba(0,0,0,.18);overflow:hidden}
+.vtape .ticks{position:absolute;inset:0;background:repeating-linear-gradient(180deg,rgba(42,33,0,.75) 0 1.5px,transparent 1.5px calc(100%/12)),repeating-linear-gradient(180deg,rgba(42,33,0,.4) 0 1px,transparent 1px calc(100%/36));-webkit-mask:linear-gradient(#000 0 0) left/14px 100% no-repeat;mask:linear-gradient(#000 0 0) left/14px 100% no-repeat}
+.vtape span{position:absolute;right:4px;font-size:11px;font-weight:800;writing-mode:vertical-rl;pointer-events:none}.vtape .t1{top:6px}.vtape .t2{bottom:6px}
+.vtape input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ns-resize;writing-mode:vertical-lr;direction:rtl}
+.vtape .cur{position:absolute;left:0;right:0;height:3px;background:#d1242f;transform:translateY(-1.5px);pointer-events:none}
+.drop{border:1.5px dashed var(--line);border-radius:14px;padding:16px;background:var(--soft);display:grid;gap:12px}
+.drop.over{border-color:var(--ink)}
+.shots{display:flex;gap:10px;flex-wrap:wrap}
+.shot{position:relative;width:96px}
+.shot button.im{padding:0;border:2px solid transparent;border-radius:10px;background:none;cursor:pointer;display:block;width:96px}
+.shot img{width:100%;height:110px;object-fit:cover;border-radius:8px;display:block}
+.shot.ph button.im{border-color:var(--ink)}
+.shot small{display:block;font-size:12px;color:var(--mute);text-align:center;margin-top:3px}
+.shot .x{position:absolute;top:-8px;right:-8px;width:28px;height:28px;background:var(--card);border:1px solid var(--line);border-radius:50%;font-size:16px}
+textarea.txt{min-height:84px;resize:vertical;font-size:15px}
+.read{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.status{font-size:14px;color:var(--mute)}.status.bad{color:#d1242f}
+.desc{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-top:16px}
+.desc canvas,.desc .sw0{width:110px;height:130px;border-radius:10px;object-fit:cover;background:var(--soft)}
+.desc p{margin:4px 0 8px;font-size:15px}.chips{display:flex;gap:6px;flex-wrap:wrap}.chips span{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--soft)}
+.stepn{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--tape);color:var(--tapeInk);font-size:13px;font-weight:800}
+details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+@media(max-width:960px){.app{grid-template-columns:1fr}.stage{position:relative;height:62vh;min-height:420px;border-right:0;border-bottom:1px solid var(--line)}}
+@media(max-width:600px){.vtape{top:70px;bottom:190px;width:36px}.tools{right:62px}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}h2{font-size:28px}.tools{top:auto;bottom:118px;flex-direction:row}.legend{display:none}.top p{display:none}.ref{width:90px;bottom:170px}.fr{grid-template-columns:4.5em minmax(0,1fr) auto}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<section class="stage" aria-label="3D fitting room">
+  <div id="view" class="view" aria-label="Drag to turn the model"></div>
+  <div class="chip" id="chip"></div>
+  <div class="tools">
+    <button class="tg" id="heatB" aria-pressed="false">Fit map</button>
+    <button class="tg" id="tapeB" aria-pressed="false">Tape lines</button>
+    <div class="seg" id="zoomSeg"><button data-z="full" class="on">Full</button><button data-z="upper">Top</button><button data-z="lower">Legs</button><button data-z="feet">Feet</button><button data-zz="0.85" aria-label="Zoom in">+</button><button data-zz="1.18" aria-label="Zoom out">−</button></div>
+  </div>
+  <div class="legend" id="legend" hidden>
+    <span><i style="background:#e5484d"></i>Too tight</span><span><i style="background:#f5a524"></i>Snug</span><span><i style="background:#30a46c"></i>Comfortable</span><span><i style="background:#3e8ed0"></i>Relaxed</span><span><i style="background:#8e4ec6"></i>Oversized</span>
+  </div>
+  <figure class="ref" id="ref" hidden><img id="refImg" alt="Your reference photo"><figcaption>Your photo<button id="refX" aria-label="Hide photo">×</button></figcaption></figure>
+  <div class="vtape"><div class="ticks"></div><span class="t1">ABOVE</span><span class="t2">BELOW</span><div class="cur" id="vcur"></div><input type="range" id="elv" min="-85" max="85" value="8" aria-label="Tilt view up or down, degrees"></div>
+  <div class="dial">
+    <div class="row"><button class="btn sm" data-a="0">Front</button><button class="btn sm" data-a="90">Side</button><button class="btn sm" data-a="180">Back</button><button class="btn sm" data-e="70">Above</button><button class="btn sm" data-e="8">Level</button><button class="btn sm" data-e="-60">Below</button><span class="sp"></span><button class="tg" id="spinB" aria-pressed="false">Spin 360°</button><span class="angv" id="angv">20°</span><span class="angv" id="elvv" style="min-width:5ch">↕ 8°</span></div>
+    <div class="tape"><div class="ticks"></div><div class="nums"><span>0</span><span>45</span><span>90</span><span>135</span><span>180</span><span>225</span><span>270</span><span>315</span><span>360</span></div><div class="cur" id="cur"></div><input type="range" id="ang" min="0" max="359" value="20" aria-label="Rotate model, degrees"></div>
+  </div>
+</section>
+
+<main class="panel">
+  <header class="top"><div class="logo"><i></i>Drape</div><p>See how it fits, and what it goes with, before you buy.</p></header>
+  <nav class="steps" role="tablist">
+    <button role="tab" data-t="body" aria-selected="true"><b>1</b>Your body</button>
+    <button role="tab" data-t="product" aria-selected="false"><b>2</b>Try a product</button>
+    <button role="tab" data-t="closet" aria-selected="false"><b>3</b>Closet &amp; outfits</button>
+  </nav>
+
+  <section id="t-body">
+    <h2>Build your model</h2>
+    <p class="lede">Height and weight are enough to start. Add tape-measure numbers for a closer match; every change reshapes the model live.</p>
+    <div id="bodyForm"></div>
+    <h3>Fit you usually like</h3>
+    <div class="seg" id="fitSeg"><button data-f="slim">Slim</button><button data-f="regular">Regular</button><button data-f="relaxed">Relaxed</button></div>
+    <h3>Skin tone</h3>
+    <div class="sw" id="skinSw"></div>
+    <h3>Photo scan <small>optional</small></h3>
+    <div class="photo"><img id="phThumb" alt="" hidden><div style="flex:1"><label class="btn sm">Upload a full-body photo<input type="file" id="phIn" accept="image/*"></label>
+    <p class="note" style="margin:8px 0 0">In this prototype the photo sits beside the model so you can match proportions by eye, and it stays in your browser. The full app would send it to a body-estimation model to fill in the measurements above.</p></div></div>
+    <button class="btn ink" id="toProduct" style="margin-top:24px">Next: paste a product link →</button>
+  </section>
+
+  <section id="t-product" hidden>
+    <h2>Try a product on</h2>
+    <p class="lede">Paste the link and add screenshots of the product page. Claude reads the size chart and works out how the piece is made, and Drape builds it in 3D on your body.</p>
+    <div id="prodForm"></div>
+    <div id="report"></div>
+  </section>
+
+  <section id="t-closet" hidden>
+    <h2>Your closet</h2>
+    <p class="lede">Add photos of clothes and shoes you own. Claude works out what each piece is and how it's made, Drape builds it on the model, and builds outfits around the piece you're shopping for.</p>
+    <div class="opts"><label class="btn ink">Add photos<input type="file" id="clIn" accept="image/*" multiple></label><button class="btn" id="clLink">Add from a store page</button><button class="btn" id="clAdd">Add without a photo</button></div>
+    <div class="drop" id="clForm" hidden style="margin-top:12px"></div>
+    <p class="note" id="sampleNote">The items below are samples to show how it works; delete them and add your own.</p>
+    <h3>Wearing now</h3><div class="wearing" id="wearing"></div>
+    <div class="closet" id="closet"></div>
+    <h3 id="ofH">Outfits this piece makes</h3>
+    <div id="outfits"></div>
+  </section>
+</main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const K=5.5257;
+const ZC=['#e5484d','#f5a524','#30a46c','#3e8ed0','#8e4ec6'],ZL=['Too tight','Snug','Comfortable','Relaxed','Oversized'];
+const CATS={top:{l:'Top or shirt',slot:'top',f:['chest','waist','length']},outer:{l:'Jacket or coat',slot:'outer',f:['chest','length']},
+ bottom:{l:'Pants or jeans',slot:'bottom',f:['waist','hips','thigh','knee','opening','inseam']},shorts:{l:'Shorts',slot:'bottom',f:['waist','hips','thigh','opening','inseam']},
+ skirt:{l:'Skirt',slot:'bottom',f:['waist','hips','length']},dress:{l:'Dress',slot:'dress',f:['chest','waist','hips','length']},shoes:{l:'Shoes',slot:'shoes',f:['foot']}};
+const FL={thigh:'Thigh',knee:'Knee',opening:'Leg opening',chest:'Chest',waist:'Waist',hips:'Hips',length:'Length',inseam:'Inseam',foot:'Foot length'};
+const BL={chest:'Chest',waist:'Waist',hips:'Hips',inseam:'Inseam',shoulder:'Shoulder width',foot:'Foot length'};
+const CIRC=['chest','waist','hips','thigh','knee','opening'];
+const EASE={top:{chest:8,waist:8,hips:8},outer:{chest:14,waist:14,hips:14},bottom:{waist:2,hips:6,thigh:6,knee:6},shorts:{waist:2,hips:6,thigh:6},skirt:{waist:2,hips:8},dress:{chest:6,waist:5,hips:7}};
+const TH={top:[0,4,12,20],bw:[-1,2,6,10],bh:[0,3,10,18]};
+const SKINS=['#f1d3bd','#e2b896','#c99a7a','#a8735a','#7f5241','#55352a'];
+const OPT={fit:['slim','regular','relaxed','oversized'],length:['cropped','waist','hip','thigh','knee','midi','ankle'],
+ neckline:['crew','v','scoop','square','boat','mock','turtle','collar','hood'],collar:['none','shirt','polo','lapel','mandarin'],
+ closure:['none','buttons','zip','open','wrap'],sleeve:['none','cap','short','elbow','three','long'],sleeve_fit:['fitted','regular','wide','puff'],
+ cuff:['none','shirt','ribbed'],hem:['straight','curved','ribbed','flared'],pockets:['none','chest','patch','side','jeans'],
+ rise:['high','mid','low'],leg:['skinny','slim','straight','tapered','relaxed','bootcut','wide','baggy','balloon','flare'],waistband:['plain','elastic','belt'],
+ skirt:['pencil','a-line','pleated','flared'],shoe:['sneaker','boot','loafer','heel','sandal'],
+ pattern:['solid','heather','stripe-h','stripe-v','plaid','gingham','dots','floral','camo','denim','knit'],scale:['fine','medium','bold'],
+ stripes:['none','sleeves','pant-sides','chest'],decalPos:['chest-left','chest-right','chest-center','full-front','back-center','back-neck','hem-left','hem-right','sleeve-left','sleeve-right','hip-back-left','hip-back-right','waistband-back','thigh-left','thigh-right','shoe-side','shoe-tongue','shoe-heel'],
+ texture:['smooth','jersey','twill','ribbed','cable','fuzzy','corduroy','canvas','waffle','satin','leather'],sheen:['matte','satin','leather']};
+const SFIELDS={top:['fit','length','neckline','collar','closure','sleeve','sleeve_fit','cuff','hem','pockets'],outer:['fit','length','neckline','collar','closure','sleeve','sleeve_fit','cuff','hem','pockets'],
+ dress:['fit','length','neckline','collar','closure','sleeve','sleeve_fit','skirt','pockets'],bottom:['fit','rise','leg','waistband','pockets'],shorts:['fit','rise','leg','waistband','pockets'],
+ skirt:['fit','rise','skirt','length','waistband'],shoes:['shoe']};
+const LAB={sleeve_fit:'Sleeve shape',skirt:'Skirt shape',shoe:'Shoe style',leg:'Leg shape',hem:'Hem',cuff:'Cuffs'};
+const WANTS={top:['slim','regular','boxy','oversized','longer','cropped'],outer:['slim','regular','boxy','oversized','longer','cropped'],dress:['slim','regular','relaxed','longer','cropped'],bottom:['slim','regular','relaxed','baggy'],shorts:['slim','regular','relaxed','baggy'],skirt:['slim','regular','relaxed'],shoes:['snug','regular','roomy']};
+const WANT_TXT={slim:'Close to the body',regular:'How the brand intends it',boxy:'Wide and straight',oversized:'Big and dropped',longer:'Extra length',cropped:'Shorter',relaxed:'A little looser',baggy:'Loose all over',snug:'Tight toe box',roomy:'Extra toe room'};
+const SHIFT={slim:-3,regular:0,boxy:6,oversized:12,longer:5,cropped:-4,relaxed:4,baggy:9,snug:-.4,roomy:.6};
+const defWant=cat=>{const w=WANTS[cat];const f=S.fit==='relaxed'?(w.includes('relaxed')?'relaxed':w.includes('boxy')?'boxy':'regular'):S.fit;return w.includes(f)?f:'regular'};
+const isHex=c=>/^#[0-9a-f]{6}$/i.test(c||'');
+function defSpec(cat,color){return{fit:'regular',length:cat==='outer'?'thigh':cat==='dress'?'knee':cat==='skirt'?'knee':'hip',neckline:'crew',collar:'none',closure:'none',buttons:0,
+ sleeve:cat==='outer'?'long':cat==='dress'?'short':'short',sleeve_fit:'regular',cuff:'none',hem:'straight',pockets:'none',rise:'mid',leg:'straight',waistband:'plain',skirt:'a-line',shoe:'sneaker',
+ fabric:{pattern:'solid',base:color||'#7a7a7a',secondary:'#ffffff',accent:'#222222',scale:'medium',texture:'smooth',sheen:'matte',name:'',photo:null,photoW:12,usePhoto:true},trim:'#e9e6df',graphic:null,stripes:{where:'none',count:2,color:'#ffffff'},rib_color:null,decals:[]}}
+function cleanSpec(st,cat,prev){const d=prev?JSON.parse(JSON.stringify(prev)):defSpec(cat);st=st||{};
+ for(const k of['fit','length','neckline','collar','closure','sleeve','sleeve_fit','cuff','hem','pockets','rise','leg','waistband','skirt','shoe'])if(OPT[k].includes(st[k]))d[k]=st[k];
+ if(Number.isFinite(+st.buttons))d.buttons=clamp(Math.round(+st.buttons),0,12);
+ const f=st.fabric||{};for(const k of['pattern','scale','texture','sheen'])if(OPT[k].includes(f[k]))d.fabric[k]=f[k];for(const k of['base','secondary','accent'])if(isHex(f[k]))d.fabric[k]=f[k];
+ if(f.name)d.fabric.name=String(f.name).slice(0,40);if(isHex(st.trim))d.trim=st.trim;
+ d.stripes=d.stripes||{where:'none',count:2,color:'#ffffff'};d.decals=d.decals||[];if(!('rib_color' in d))d.rib_color=null;
+ const sr=st.stripes;if(sr&&typeof sr==='object'){if(OPT.stripes.includes(sr.where))d.stripes.where=sr.where;if(Number.isFinite(+sr.count))d.stripes.count=clamp(Math.round(+sr.count),1,4);if(isHex(sr.color))d.stripes.color=sr.color}
+ if(isHex(st.rib_color))d.rib_color=st.rib_color;else if('rib_color' in st)d.rib_color=null;
+ const g=st.graphic;if(g&&typeof g==='object'&&(g.text||g.kind)){d.graphic={kind:['text','logo','art'].includes(g.kind)?g.kind:'text',text:String(g.text||'').slice(0,24),colors:(Array.isArray(g.colors)?g.colors:[]).filter(isHex).slice(0,3),position:['chest-left','chest-center','full-front'].includes(g.position)?g.position:'chest-center',size:['small','medium','large'].includes(g.size)?g.size:'medium'}}else if('graphic' in st)d.graphic=null;
+ return d}
+const PRESETS=[
+ {name:'Oxford shirt',cat:'top',units:'cm',type:'garment',flat:false,sizes:[{s:'S',chest:102,waist:96,length:73},{s:'M',chest:108,waist:102,length:75},{s:'L',chest:114,waist:108,length:77},{s:'XL',chest:120,waist:114,length:79}],
+  spec:{neckline:'collar',collar:'shirt',closure:'buttons',buttons:7,sleeve:'long',cuff:'shirt',hem:'curved',pockets:'chest',fabric:{pattern:'solid',base:'#a9c4e4',texture:'twill',scale:'fine'},trim:'#f4f2ec'}},
+ {name:'Striped boxy tee',cat:'top',units:'in',type:'garment',flat:true,sizes:[{s:'S',chest:20,waist:20,length:26.5},{s:'M',chest:21,waist:21,length:27.5},{s:'L',chest:22.5,waist:22.5,length:28.5},{s:'XL',chest:24,waist:24,length:29.5}],
+  spec:{fit:'relaxed',neckline:'crew',sleeve:'short',fabric:{pattern:'stripe-h',base:'#f3efe6',secondary:'#1f3d7a',scale:'medium',texture:'jersey'}}},
+ {name:'Straight jeans',cat:'bottom',units:'in',type:'garment',flat:true,sizes:[{s:'30',waist:15,hips:20,inseam:32},{s:'32',waist:16,hips:21,inseam:32},{s:'34',waist:17,hips:22,inseam:32},{s:'36',waist:18,hips:23,inseam:32}],
+  spec:{rise:'mid',leg:'straight',waistband:'plain',pockets:'jeans',fabric:{pattern:'denim',base:'#34507a',secondary:'#dfe3ea',texture:'twill'},trim:'#c8892d'}},
+ {name:'Balloon jeans',cat:'bottom',units:'in',type:'garment',flat:true,sizes:[{s:'30',waist:15.5,hips:22,thigh:14.5,knee:12.5,opening:8,inseam:30},{s:'32',waist:16.5,hips:23,thigh:15,knee:13,opening:8.25,inseam:30},{s:'34',waist:17.5,hips:24,thigh:15.5,knee:13.5,opening:8.5,inseam:30},{s:'36',waist:18.5,hips:25,thigh:16,knee:14,opening:8.75,inseam:30}],
+  spec:{rise:'high',leg:'balloon',waistband:'plain',pockets:'jeans',fabric:{pattern:'denim',base:'#5a7aa6',secondary:'#e9edf2',texture:'twill'},trim:'#c8892d'}},
+ {name:'Floral wrap dress',cat:'dress',units:'cm',type:'body',flat:false,sizes:[{s:'XS',chest:80,waist:62,hips:88,length:100},{s:'S',chest:86,waist:68,hips:94,length:102},{s:'M',chest:92,waist:74,hips:100,length:104},{s:'L',chest:98,waist:80,hips:106,length:106}],
+  spec:{neckline:'v',closure:'wrap',sleeve:'short',sleeve_fit:'puff',skirt:'a-line',fabric:{pattern:'floral',base:'#9e2f34',secondary:'#f2d7c9',accent:'#3f6b45',scale:'medium',texture:'satin',sheen:'satin'}}},
+ {name:'Wool overcoat',cat:'outer',units:'cm',type:'garment',flat:false,sizes:[{s:'S',chest:108,length:100},{s:'M',chest:114,length:102},{s:'L',chest:120,length:104},{s:'XL',chest:126,length:106}],
+  spec:{neckline:'collar',collar:'lapel',closure:'buttons',buttons:3,sleeve:'long',pockets:'side',fabric:{pattern:'solid',base:'#6f5a46',texture:'fuzzy'},trim:'#2b2520'}},
+ {name:'Court sneakers',cat:'shoes',units:'cm',type:'garment',flat:false,sizes:[{s:'US 8',foot:26},{s:'US 9',foot:27},{s:'US 10',foot:28},{s:'US 11',foot:29}],
+  spec:{shoe:'sneaker',fabric:{pattern:'solid',base:'#f4f4f2',texture:'leather',sheen:'leather'},trim:'#e3d9c6'}}];
+const mkPreset=i=>{const p=JSON.parse(JSON.stringify(PRESETS[i]));return{...p,want:null,spec:cleanSpec(p.spec,p.cat),color:p.spec.fabric.base,url:'',sel:1,on:true,shots:[],text:'',thumb:null,desc:null}};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const SAMPLE=[['Black trousers','bottom',{leg:'straight',fabric:{base:'#222222',texture:'twill'}}],['Light-wash jeans','bottom',{leg:'slim',pockets:'jeans',fabric:{pattern:'denim',base:'#7f9dc2',secondary:'#eef0f3',texture:'twill'},trim:'#c8892d'}],
+ ['Olive chinos','bottom',{leg:'tapered',fabric:{base:'#6b7048',texture:'twill'}}],['Grey crewneck','top',{sleeve:'long',cuff:'ribbed',hem:'ribbed',fabric:{pattern:'heather',base:'#9a9a9a',secondary:'#c9c9c9',texture:'ribbed'}}],
+ ['Camel coat','outer',{collar:'lapel',closure:'buttons',buttons:3,pockets:'side',length:'knee',fabric:{base:'#b58a5a',texture:'fuzzy'},trim:'#3a2a1c'}],
+ ['White sneakers','shoes',{shoe:'sneaker',fabric:{base:'#efefef',texture:'leather',sheen:'leather'},trim:'#f6f3ea'}],['Brown boots','shoes',{shoe:'boot',fabric:{base:'#5a3a26',texture:'leather',sheen:'leather'},trim:'#2a1d14'}]]
+ .map(([name,cat,sp])=>{const spec=cleanSpec(sp,cat);return{id:uid(),name,cat,color:spec.fabric.base,spec,img:null,sample:1}});
+
+let S={units:'imp',h:178,w:75,chest:null,waist:null,hips:null,inseam:null,shoulder:null,foot:null,fit:'regular',skin:'#c99a7a',hair:'short',hairColor:'#2b1d14',lenPref:{outer:null,top:null}};
+let P=mkPreset(0);
+let C=SAMPLE,W={top:null,bottom:SAMPLE[0].id,outer:null,shoes:SAMPLE[5].id,dress:null};
+const V={el:8,angle:20,spin:false,heat:false,tape:false,zoom:'full',tab:'body'};
+try{const d=JSON.parse(localStorage.getItem('drape2')||'null');if(d){Object.assign(S,d.S);if(d.P)P={...d.P,shots:[]};C=d.C||C;W=d.W||W}}catch(e){}
+C.forEach(c=>{c.spec=cleanSpec({},c.cat,c.spec||cleanSpec({fabric:{base:c.color}},c.cat))});P.spec=cleanSpec({},P.cat,P.spec||defSpec(P.cat));
+function save(){const o={S,P:{...P,shots:[]},C,W};try{localStorage.setItem('drape2',JSON.stringify(o))}catch(e){try{localStorage.setItem('drape2',JSON.stringify({...o,C:C.map(c=>({...c,img:null}))}))}catch(e2){}}}
+
+/* ---------- body maths ---------- */
+function B(){const h=S.h,bmi=S.w/((h/100)**2),d=bmi-22,bf=clamp(1+d*.02,.8,1.5);
+ const est={chest:.55*h+d*2,waist:.46*h+d*2.8,hips:.555*h+d*2,inseam:.455*h,shoulder:.255*h*(1+d*.006),foot:.152*h};
+ const b={h,bmi,bf,est};for(const k in est)b[k]=S[k]||est[k];b.inG=clamp(b.inseam,.38*h,.52*h);return b}
+function lm(b){const h=b.h/100,crotch=b.inG/100;return{h,crotch,hip:crotch+.05*h,waist:.615*h,chest:.72*h,shoulder:.815*h}}
+const imp=()=>S.units==='imp',dv=cm=>imp()?(cm/2.54).toFixed(1):String(Math.round(cm)),un=()=>imp()?'in':'cm';
+const HPS=L=>L.shoulder+.02*L.h,DR=L=>.025*L.h;
+const hemAt=(len,L)=>HPS(L)-(len/100-DR(L)),lenTo=(y,L)=>(HPS(L)-y+DR(L))*100;
+function hemOfWord(w,L){const h=L.h;return{cropped:.575*h,waist:.555*h,hip:.49*h,thigh:.4*h,knee:.28*h,midi:.17*h,ankle:.06*h}[w]??.49*h}
+const LINES={cropped:'Cropped, above the waist',waist:'At the natural waist','above-hip':'Just above the hip',hip:'On the hip bone','below-hip':'Just below the hip','mid-thigh':'Mid-thigh',knee:'Knee length'};
+function lineY(w,L){const h=L.h;return{cropped:.575*h,waist:.555*h,'above-hip':.515*h,hip:.49*h,'below-hip':.465*h,'mid-thigh':.4*h,knee:.28*h}[w]}
+const prefFor=c=>(S.lenPref||{})[c==='outer'?'outer':c==='top'?'top':'none']||null;
+const lenForLine=(w,b)=>{const L=lm(b);return lenTo(lineY(w,L),L)};
+function fillG(g,b){const c=g.cat,h=b.h,sp=g.spec||defSpec(c,g.color),L=lm(b),fa={slim:4,regular:10,relaxed:16,oversized:26}[sp.fit]??10,fb={slim:3,regular:7,relaxed:12,oversized:18}[sp.fit]??7;g.spec=sp;
+ const topLen=()=>lenTo(hemOfWord(sp.length,L),L)+(g.lenGrade||0);
+ if(c==='top'){g.chest??=b.chest+fa;g.waist??=g.chest-(b.chest-b.waist)*(sp.fit==='slim'?.8:.5);g.hips??=Math.max(g.waist,b.hips+fa*.6);g.length??=topLen()}
+ if(c==='outer'){g.chest??=b.chest+fa+8;g.waist??=g.chest-3;g.hips??=Math.max(g.chest,b.hips+fa);g.length??=topLen()}
+ if(c==='dress'){g.chest??=b.chest+fa-4;g.waist??=b.waist+fa-4;g.hips??=b.hips+fa;g.length??=topLen()}
+ if(c==='bottom'||c==='shorts'||c==='skirt'){g.waist??=b.waist+3;g.hips??=b.hips+fb;g.inseam??=(c==='shorts'?.1*h:b.inseam);g.length??=(L.waist-.012*L.h-hemOfWord(sp.length,L))*100}
+ if(c==='shoes')g.foot??=b.foot+1.2;return g}
+function parseR(v){if(v==null||v==='')return null;if(typeof v==='number')return isFinite(v)&&v>0?{v,lo:null,hi:null}:null;const t=String(v).replace(',', '.'),m=t.match(/([\d.]+)\s*(?:-|–|—|to)\s*([\d.]+)/i);
+ if(m){const a=+m[1],b=+m[2];if(a>0&&b>0)return{v:(a+b)/2,lo:Math.min(a,b),hi:Math.max(a,b)}}const n=parseFloat(t);return isFinite(n)&&n>0?{v:n,lo:null,hi:null}:null}
+const hasRanges=p=>p.sizes.some(r=>CATS[p.cat].f.some(f=>{const q=parseR(r[f]);return q&&q.lo!=null}));
+function garment(row,p){const g={cat:p.cat,spec:p.spec,color:p.spec.fabric.base,body:{}};if(p.sizes&&['top','outer','dress'].includes(p.cat)&&!p.sizes.some(r=>parseR(r.length))){const i=p.sizes.indexOf(row);if(i>=0)g.lenGrade=(i-(p.sizes.length-1)/2)*1.6}
+ for(const f of CATS[p.cat].f){const q=parseR(row[f]);if(!q)continue;const k=p.units==='in'?2.54:1,fl=p.flat&&CIRC.includes(f)?2:1;let v=q.v*k*fl;
+  if(p.type==='body'&&CIRC.includes(f)){const lo=q.lo!=null?q.lo*k*fl:v-2.5,hi=q.hi!=null?q.hi*k*fl:v+2.5;g.body[f]=[lo,hi];v+=EASE[p.cat]?.[f]||0}g[f]=v}return g}
+const cls=(e,t)=>{let i=0;while(i<4&&e>=t[i])i++;return i};
+function landing(y,L){const h=L.h;if(y>.6*h)return'Cropped, above the waist';if(y<.34*h&&y>.22*h)return'Around the knee';if(y<=.22*h)return y>.12*h?'Midi, below the knee':'Ankle length';let best='hip',d=9;for(const k of['cropped','waist','above-hip','hip','below-hip','mid-thigh']){const dd=Math.abs(lineY(k,L)-y);if(dd<d){d=dd;best=k}}return LINES[best]}
+function analyze(g0,b,want){const g=fillG({...g0},b),L=lm(b),R=[],c=g.cat,wt=want||(P.want&&WANTS[c].includes(P.want)?P.want:defWant(c)),f=wt;let sc=0;
+ const add=(z,e,t,tg,w=1)=>{R.push({z,e,k:cls(e,t)});sc+=Math.abs(e-tg)*w+(e<0?4*-e:0)};
+ if(c==='top'||c==='outer'||c==='dress'){const tg=({slim:5,regular:10,relaxed:15,boxy:18,oversized:26,longer:10,cropped:10}[f]??10)+(c==='outer'?6:c==='dress'?-4:0);
+  add('Chest',g.chest-b.chest,TH.top,tg);add('Waist',g.waist-b.waist,TH.top,tg+2,.6);const hem=hemAt(g.length,L);
+  if(c==='dress'||hem<L.hip+.02*L.h)add('Hips',g.hips-b.hips,TH.bh,tg-2,.7);R.push({z:'Length',t:landing(hem,L)});const pw=prefFor(c);if(pw&&f!=='longer'&&f!=='cropped'){const ty=lineY(pw,L),d=(hem-ty)*100;R.push({z:'Your line',t:Math.abs(d)<1.2?`Lands right on your line (${LINES[pw].toLowerCase()})`:`Ends ${dv(Math.abs(d))} ${un()} ${d>0?'above':'below'} your line (${LINES[pw].toLowerCase()})`});sc+=Math.abs(d)*1.4}
+  else if(c==='top'||f==='longer'||f==='cropped'){const tgt=f==='longer'?Math.min(hemOfWord(g.spec.length,L),L.crotch-.02*L.h):f==='cropped'?L.waist+.01*L.h:hemOfWord(g.spec.length,L);sc+=Math.abs(hem-tgt)*100*(f==='longer'||f==='cropped'?1.1:.3)}}
+ else if(c==='shoes'){const d=g.foot-b.foot,k=d<0?0:d<.5?1:d<1.8?2:d<2.8?3:4;R.push({z:'Toe room',e:d,k,shoe:1});sc+=Math.abs(d-({snug:.6,regular:1.2,roomy:2.1}[f]??1.2))*4+(d<0?20:0)}
+ else{add('Waist',g.waist-b.waist,TH.bw,3,1.2);add('Hips',g.hips-b.hips,TH.bh,{slim:4,regular:7,relaxed:12,baggy:18}[f]??7);
+  if(c==='skirt')R.push({z:'Length',t:landing(L.waist-.012*L.h-g.length/100,L)});
+  else{add('Thigh',(g.thigh||g.hips*.6)-b.hips*.58,TH.bh,{slim:4,regular:6,relaxed:10,baggy:18}[f]??6,.5);const d=g.inseam-b.inseam;
+   if(c==='bottom'){R.push({z:'Length',t:d<-6?'Cropped, well above the ankle':d<-2?'Ankle length, no break':d<2.5?'Full length, lands on the shoe':d<7?'Slight stack at the hem':'Too long, needs hemming'});sc+=Math.abs(d-1)*.8}
+   else R.push({z:'Length',t:landing(L.crotch-g.inseam/100,L)})}}
+ const bz=Object.keys(g0.body||{});if(bz.length){sc=sc*.15;const pref=0;
+  for(const z of bz){const[lo,hi]=g0.body[z],me=b[z]+(SHIFT[f]||0),mid=(lo+hi)/2+(hi-lo)*pref,out=me<lo?lo-me:me>hi?me-hi:0,w=z==='chest'||(c!=='top'&&c!=='outer'&&c!=='dress'&&z==='waist')?1:.6;sc+=w*(out*6+Math.abs(me-mid)*.6);const row=R.find(x=>x.z.toLowerCase()===z);if(row)row.range=[lo,hi]}}
+ return{rows:R,score:sc,g}}
+
+/* ---------- outfit state ---------- */
+function curItem(id){if(id==='P'){const r=P.sizes[P.sel];return r?{...garment(r,P),prod:1}:null}const c=C.find(x=>x.id===id);if(!c)return null;const row=c.chart&&c.chart.sizes[c.own];if(row)return garment(row,{cat:c.cat,spec:c.spec,...c.chart});return{cat:c.cat,color:c.spec.fabric.base,spec:c.spec}}
+function slots(){const s={...W};if(P.on&&P.sizes[P.sel]){const sl=CATS[P.cat].slot;if(sl==='dress'){s.top=s.bottom=null}else if(sl==='top'||sl==='bottom')s.dress=null;s[sl]='P'}return s}
+function outfit(){const s=slots(),o={};for(const k of['bottom','dress','top','outer','shoes'])o[k]=s[k]?curItem(s[k]):null;return o}
+
+/* ---------- images (photo swatches and logo crops) ---------- */
+const IMG={};function getImg(src){const c=IMG[src];if(c)return c.ok?c.im:null;const im=new Image();IMG[src]={im,ok:false};im.onload=()=>{IMG[src].ok=true;refresh(1)};im.src=src;return null}
+function loadImgSrc(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src})}
+const okBox=b=>Array.isArray(b)&&b.length===4&&b.every(v=>typeof v==='number'&&v>=0&&v<=1.001)&&b[2]>.01&&b[3]>.01;
+async function cropTo(src,box,max,pad=0){const im=await loadImgSrc(src),W0=im.naturalWidth,H0=im.naturalHeight;let[x,y,w,h]=box;x-=w*pad;y-=h*pad;w*=1+2*pad;h*=1+2*pad;x=clamp(x,0,1);y=clamp(y,0,1);w=Math.min(w,1-x);h=Math.min(h,1-y);
+ const sw=w*W0,sh=h*H0,k=Math.min(1,max/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.max(4,Math.round(sw*k));c.height=Math.max(4,Math.round(sh*k));c.getContext('2d').drawImage(im,x*W0,y*H0,sw,sh,0,0,c.width,c.height);return c}
+// cut a logo out of the shopper's own photo: key out the fabric colour around it
+async function cropDecal(src,box,keep){const c=await cropTo(src,box,420,.06),x=c.getContext('2d'),W=c.width,H=c.height,id=x.getImageData(0,0,W,H),d=id.data;
+ if(!keep){const br=[[],[],[]];for(let i=0;i<W;i++)for(const j of[0,1,H-2,H-1]){const o=(j*W+i)*4;br[0].push(d[o]);br[1].push(d[o+1]);br[2].push(d[o+2])}for(let j=0;j<H;j++)for(const i of[0,1,W-2,W-1]){const o=(j*W+i)*4;br[0].push(d[o]);br[1].push(d[o+1]);br[2].push(d[o+2])}
+  const med=a=>{a.sort((p,q)=>p-q);return a[a.length>>1]},bg=br.map(med);
+  for(let o=0;o<d.length;o+=4){const dist=Math.hypot(d[o]-bg[0],d[o+1]-bg[1],d[o+2]-bg[2]);d[o+3]=Math.round(255*clamp((dist-16)/26,0,1))}x.putImageData(id,0,0)}
+ return{url:c.toDataURL('image/png'),ar:H/W}}
+const DT={};function decalTex(src){if(DT[src])return DT[src];const im=getImg(src);if(!im)return null;const t=new THREE.Texture(im);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;t.needsUpdate=true;return DT[src]=t}
+
+/* ---------- fabric (procedural cloth: pattern + weave relief) ---------- */
+const TEXC={};
+function rng(seed){let x=seed||1;return()=>{x=(x*16807)%2147483647;return(x-1)/2147483646}}
+function shade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16&255,g=n>>8&255,b=n&255;const f=v=>clamp(Math.round(k>0?v+(255-v)*k:v*(1+k)),0,255);return`rgb(${f(r)},${f(g)},${f(b)})`}
+const C3=hex=>new THREE.Color(hex).convertSRGBToLinear();
+const hexRGB=hex=>{const n=parseInt(hex.slice(1),16);return[n>>16&255,n>>8&255,n&255]};
+function tileOf(f){if(f.photo&&f.usePhoto!==false)return clamp((f.photoW||12)/100,.03,.6);const s={fine:0,medium:1,bold:2}[f.scale]??1,p=f.pattern;if(p==='plaid')return[.06,.1,.16][s];if(p==='floral')return[.1,.16,.24][s];if(p==='camo')return[.2,.3,.4][s];if(p==='knit')return .1;return .08}
+const tileM=f=>tileOf(f);
+function noiseFn(N,cells,seed){const r=rng(seed),g=new Float32Array(cells*cells);for(let i=0;i<g.length;i++)g[i]=r();const s=t=>t*t*(3-2*t);
+ return(x,y)=>{const fx=x/N*cells,fy=y/N*cells,ix=Math.floor(fx),iy=Math.floor(fy),tx=s(fx-ix),ty=s(fy-iy),a=(i,j)=>g[((j%cells+cells)%cells)*cells+((i%cells+cells)%cells)];
+  return lerp(lerp(a(ix,iy),a(ix+1,iy),tx),lerp(a(ix,iy+1),a(ix+1,iy+1),tx),ty)}}
+function fabTex(f){const usePh=!!(f.photo&&f.usePhoto!==false),phIm=usePh?getImg(f.photo):null;const key=JSON.stringify({...f,photo:usePh?f.photo.length+f.photo.slice(-40):null,ok:!!phIm});if(TEXC[key])return TEXC[key];
+ const N=512,T=tileOf(f),pxm=N/T,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),r=rng(7);
+ const base=f.base,s2=f.secondary,a3=f.accent,p=f.pattern,cnt={fine:8,medium:4,bold:2}[f.scale]||4;
+ x.fillStyle=base;x.fillRect(0,0,N,N);if(phIm){x.drawImage(phIm,0,0,N,N)}const wrap=fn=>{for(const dx of[-N,0,N])for(const dy of[-N,0,N])fn(dx,dy)};const P=N/cnt;
+ if(!phIm&&p==='stripe-h'){x.fillStyle=s2;for(let i=0;i<cnt;i++)x.fillRect(0,i*P+P*.3,N,P*.42)}
+ if(!phIm&&p==='stripe-v'){x.fillStyle=s2;for(let i=0;i<cnt;i++)x.fillRect(i*P+P*.3,0,P*.42,N)}
+ if(!phIm&&p==='gingham'){x.globalAlpha=.55;x.fillStyle=s2;for(let i=0;i<cnt*2;i++){x.fillRect(i*P/2,0,P/4,N);x.fillRect(0,i*P/2,N,P/4)}x.globalAlpha=1}
+ if(!phIm&&p==='plaid'){const b=(pos,w,col,al)=>{x.globalAlpha=al;x.fillStyle=col;x.fillRect(pos*N,0,w*N,N);x.fillRect(0,pos*N,N,w*N)};b(.08,.3,s2,.55);b(.62,.04,a3,.85);b(.72,.015,a3,.85);b(.5,.02,s2,.5);b(.9,.06,shade(base,-.3),.4);x.globalAlpha=1}
+ if(!phIm&&p==='dots'){x.fillStyle=s2;const k=cnt*1.5|0;for(let i=0;i<k;i++)for(let j=0;j<k;j++){x.beginPath();x.arc((i+.5+(j%2)*.5)*N/k,(j+.5)*N/k,N/k*.16,0,7);x.fill()}}
+ if(!phIm&&p==='floral'){for(let k=0;k<9;k++){const cx=r()*N,cy=r()*N,R=N*.045+r()*N*.03,rot=r()*6;wrap((dx,dy)=>{x.fillStyle=a3;for(const sg of[1,-1]){x.beginPath();x.ellipse(cx+dx+sg*R*1.5,cy+dy+R*.8,R*.95,R*.34,rot+sg*.5,0,7);x.fill()}
+  x.fillStyle=s2;for(let q=0;q<5;q++){const t=rot+q*1.2566;x.beginPath();x.ellipse(cx+dx+Math.cos(t)*R*.72,cy+dy+Math.sin(t)*R*.72,R*.58,R*.4,t,0,7);x.fill()}x.fillStyle=shade(s2,-.25);for(let q=0;q<5;q++){const t=rot+q*1.2566;x.fillRect(cx+dx+Math.cos(t)*R*.5,cy+dy+Math.sin(t)*R*.5,1.5,1.5)}x.fillStyle='#e3b33c';x.beginPath();x.arc(cx+dx,cy+dy,R*.26,0,7);x.fill()})}
+  for(let k=0;k<40;k++){const cx=r()*N,cy=r()*N;x.fillStyle=s2;x.globalAlpha=.8;x.beginPath();x.arc(cx,cy,N*.006,0,7);x.fill()}x.globalAlpha=1}
+ if(!phIm&&p==='camo'){for(const col of[s2,a3,shade(base,-.35)])for(let k=0;k<7;k++){const cx=r()*N,cy=r()*N,R=N*(.05+r()*.07);x.fillStyle=col;wrap((dx,dy)=>{x.beginPath();for(let q=0;q<12;q++){const t=q/12*6.283,rr=R*(.65+r()*.55);x.lineTo(cx+dx+Math.cos(t)*rr*1.4,cy+dy+Math.sin(t)*rr)}x.closePath();x.fill()})}}
+ // pixel pass: weave relief and colour modulation
+ const img=x.getImageData(0,0,N,N),d=img.data,H=new Float32Array(N*N),tex=phIm?(f.texture||'smooth'):p==='denim'?'denim':p==='knit'?'chunky':f.texture||'smooth';
+ const n1=noiseFn(N,64,3),n2=noiseFn(N,16,5),n3=noiseFn(N,128,9),slub=noiseFn(N,8,11);
+ const pp=m=>Math.max(3,m*pxm);
+ const pTw=pp(p==='denim'?.0021:.0016),pPl=pp(.0007),jw=pp(.0012),jh=pp(.00095),pRib=pp(.0032),pCor=pp(.0035),pCan=pp(.0014),pWaf=pp(.007),chW=pp(.009),chH=pp(.007);
+ const e=dd=>Math.max(0,1-dd*dd);const [wr,wg,wb]=hexRGB(f.secondary||'#ffffff');
+ for(let yy=0;yy<N;yy++)for(let xx=0;xx<N;xx++){let h=.5,mod=1;const i=yy*N+xx,o=i*4;
+  if(tex==='smooth'||tex==='satin'){h=.5+.18*Math.sin(2*Math.PI*xx/pPl)*Math.sin(2*Math.PI*yy/pPl)+.12*(n3(xx,yy)-.5);mod=.94+.12*h}
+  else if(tex==='twill'){h=.5+.4*Math.sin(2*Math.PI*(xx+yy)/pTw)+.1*(n3(xx,yy)-.5);mod=.9+.2*h}
+  else if(tex==='denim'){const ph=((xx+yy)%pTw)/pTw,warp=ph<.62;h=warp?.75:.25;h+=.1*(n3(xx,yy)-.5);const sl=.85+.3*slub(xx,yy*.15)+.1*(n1(xx,yy)-.5);
+   if(warp){d[o]*=sl;d[o+1]*=sl;d[o+2]*=sl}else{d[o]=lerp(d[o],wr,.55);d[o+1]=lerp(d[o+1],wg,.55);d[o+2]=lerp(d[o+2],wb,.55)}mod=1}
+  else if(tex==='jersey'){const u=(xx%jw)/jw,v=(yy%jh)/jh;h=Math.max(e((u-.3+.18*(v-.5))/.2),e((u-.7-.18*(v-.5))/.2))*.85+.08*n3(xx,yy);mod=.88+.22*h}
+  else if(tex==='ribbed'){const u=(xx%pRib)/pRib;h=Math.pow(Math.abs(Math.sin(Math.PI*u)),.7);const v=(yy%jh)/jh;h=h*.8+.2*e((((xx%(pRib/2))/(pRib/2))-.5+.15*(v-.5))/.35);mod=.84+.28*h}
+  else if(tex==='cable'){const cw=N/4,col=Math.floor(xx/cw),u=xx-col*cw-cw/2,L=N/3;let best=0;if(col%2===0){for(const ph of[0,Math.PI]){const sx=Math.sin(yy/L*2*Math.PI+ph)*cw*.18;best=Math.max(best,e((u-sx)/(cw*.17)))}h=.25+.75*best}else{h=.35+.3*n1(xx,yy)+.15*Math.pow(Math.abs(Math.sin(Math.PI*(xx%pRib)/pRib)),.7)}mod=.8+.32*h}
+  else if(tex==='fuzzy'){h=.55*n1(xx,yy)+.3*n3(xx,yy)+.15*n2(xx,yy);mod=.86+.24*h}
+  else if(tex==='corduroy'){h=Math.pow(Math.abs(Math.sin(Math.PI*xx/pCor)),.5)+.06*(n3(xx,yy)-.5);mod=.78+.3*h}
+  else if(tex==='canvas'){h=.5+.35*Math.sin(2*Math.PI*xx/pCan)*Math.sin(2*Math.PI*yy/pCan)+.15*(n1(xx,yy)-.5);mod=.9+.18*h}
+  else if(tex==='waffle'){const u=(xx%pWaf)/pWaf,v=(yy%pWaf)/pWaf;h=Math.max(e((u-.06)/.12)+e((u-.94)/.12),e((v-.06)/.12)+e((v-.94)/.12))*.8+.2*n3(xx,yy);mod=.85+.25*h}
+  else if(tex==='leather'){const q=n1(xx,yy),w=n3(xx,yy);h=Math.pow(1-Math.abs(q-.5)*2,3)*.6+w*.4;mod=.92+.12*h}
+  else if(tex==='chunky'){const u=(xx%chW)/chW,v=(yy%chH)/chH;h=Math.max(e((u-.3+.2*(v-.5))/.22),e((u-.7-.2*(v-.5))/.22))*.9+.1*n1(xx,yy);mod=.72+.42*h}
+  if(!phIm&&p==='heather'){const q=n3(xx,yy*.3),sp=n1(xx*2,yy*.5);if(q>.62){const t=(q-.62)*2.2;d[o]=lerp(d[o],wr,t);d[o+1]=lerp(d[o+1],wg,t);d[o+2]=lerp(d[o+2],wb,t)}if(sp<.25){d[o]*=.88;d[o+1]*=.88;d[o+2]*=.88}}
+  H[i]=h;if(mod!==1){d[o]=clamp(d[o]*mod,0,255);d[o+1]=clamp(d[o+1]*mod,0,255);d[o+2]=clamp(d[o+2]*mod,0,255)}}
+ x.putImageData(img,0,0);
+ const strength={smooth:1.2,satin:.6,twill:2.4,denim:2.8,jersey:3,ribbed:4,cable:5,fuzzy:2.5,corduroy:4.5,canvas:2.5,waffle:4,leather:2.2,chunky:5}[tex]||2;
+ const nc=document.createElement('canvas');nc.width=nc.height=N;const nx=nc.getContext('2d'),nd=nx.createImageData(N,N),Hh=(a,b)=>H[((b+N)%N)*N+((a+N)%N)];
+ for(let yy=0;yy<N;yy++)for(let xx=0;xx<N;xx++){const dx=(Hh(xx+1,yy)-Hh(xx-1,yy))*strength,dy=(Hh(xx,yy+1)-Hh(xx,yy-1))*strength,l=Math.hypot(dx,dy,1),o=(yy*N+xx)*4;nd.data[o]=(-dx/l*.5+.5)*255;nd.data[o+1]=(dy/l*.5+.5)*255;nd.data[o+2]=(1/l*.5+.5)*255;nd.data[o+3]=255}
+ nx.putImageData(nd,0,0);
+ const map=new THREE.CanvasTexture(c),normal=new THREE.CanvasTexture(nc);map.encoding=THREE.sRGBEncoding;for(const q of[map,normal]){q.wrapS=q.wrapT=THREE.RepeatWrapping;q.anisotropy=8}
+ const out={map,normal,T,canvas:c};if(!usePh||phIm)TEXC[key]=out;return out}
+function fabMat(f){const t=fabTex(f),tex=f.pattern==='denim'?'denim':f.texture,lea=f.sheen==='leather'||tex==='leather',sat=f.sheen==='satin'||tex==='satin';
+ const m=new THREE.MeshPhysicalMaterial({map:t.map,normalMap:t.normal,normalScale:new THREE.Vector2(.9,.9),roughness:sat?.32:lea?.4:tex==='fuzzy'?.98:.85,metalness:0,side:THREE.DoubleSide,envMapIntensity:sat||lea?1:.6});
+ if(!lea){m.sheen=C3(shade(f.base,tex==='fuzzy'||tex==='cable'||f.pattern==='knit'?.55:.3).replace(/rgb\((\d+),(\d+),(\d+)\)/,(_,a,b,c)=>'#'+[a,b,c].map(v=>(+v).toString(16).padStart(2,'0')).join('')))}
+ if(lea){m.clearcoat=.35;m.clearcoatRoughness=.35}return m}
+function graphicTex(gr){const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d'),cols=gr.colors.length?gr.colors:['#111111'];
+ if(gr.kind==='art'){const r=rng(3);for(let k=0;k<16;k++){x.fillStyle=cols[k%cols.length];x.globalAlpha=.88;x.beginPath();x.arc(512+(r()-.5)*620,256+(r()-.5)*320,40+r()*100,0,7);x.fill()}x.globalAlpha=1}
+ if(gr.kind==='logo'){x.fillStyle=cols[0];x.beginPath();x.arc(512,256,180,0,7);x.fill();x.fillStyle=cols[1]||'#fff';x.font='bold 240px Figtree,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText((gr.text||'•').slice(0,1).toUpperCase(),512,272)}
+ if(gr.text&&gr.kind!=='logo'){x.fillStyle=cols[0];x.textAlign='center';x.textBaseline='middle';let fs=300;x.font=`800 ${fs}px Figtree,Arial,sans-serif`;while(x.measureText(gr.text).width>960&&fs>40){fs-=10;x.font=`800 ${fs}px Figtree,Arial,sans-serif`}x.fillText(gr.text,512,268)}
+ // crack the print slightly so it reads as ink on fabric
+ const id=x.getImageData(0,0,1024,512),r=rng(4);for(let i=3;i<id.data.length;i+=4)if(id.data[i]>0&&r()<.06)id.data[i]*=.4;x.putImageData(id,0,0);
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t}
+let BTN=null;function buttonTex(){if(BTN)return BTN;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,64,64);
+ const g=x.createRadialGradient(32,32,10,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.8,'#ddd');g.addColorStop(1,'#999');x.fillStyle=g;x.beginPath();x.arc(32,32,31,0,7);x.fill();x.fillStyle='#555';for(const[a,b]of[[25,25],[39,25],[25,39],[39,39]]){x.beginPath();x.arc(a,b,4,0,7);x.fill()}
+ return BTN=new THREE.CanvasTexture(c)}
+
+/* ---------- 3D ---------- */
+const R3={};let TB,TU,LB,LU,AB,AU;const N=240;
+const SWING={tw:{value:0},fl:{value:0},v:0,last:null,om:0};
+function swingPatch(mat,top,bot,amt){const m=mat.clone();m.onBeforeCompile=sh=>{sh.uniforms.uTw=SWING.tw;sh.uniforms.uFl=SWING.fl;sh.uniforms.uTop={value:top};sh.uniforms.uBot={value:bot};sh.uniforms.uSw={value:amt};
+ sh.vertexShader='uniform float uTw;uniform float uFl;uniform float uTop;uniform float uBot;uniform float uSw;\n'+sh.vertexShader.replace('#include <project_vertex>',`vec4 mvPosition=vec4(transformed,1.0);
+#ifdef USE_INSTANCING
+ mvPosition=instanceMatrix*mvPosition;
+#endif
+ {float w=uSw*clamp((uTop-mvPosition.y)/(uTop-uBot),0.0,1.0);w=w*w;float a=uTw*w;float c=cos(a),s=sin(a);mvPosition.xz=mat2(c,s,-s,c)*mvPosition.xz*(1.0+uFl*w);}
+ mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;`)};m.customProgramCacheKey=()=>'swing';return m}
+const gi=(G,y,top)=>{const t=clamp(y/top*N,0,N),i=Math.floor(t),f=t-i;return i>=N?G[N]:G[i]*(1-f)+G[i+1]*f};
+function sampler(ctl,n){const pts=new THREE.SplineCurve(ctl.map(p=>new THREE.Vector2(p[0],p[1]))).getPoints(n).sort((a,b)=>a.y-b.y);
+ return y=>{if(y<pts[0].y||y>pts[pts.length-1].y)return 0;let j=0;while(j<pts.length-2&&pts[j+1].y<y)j++;const a=pts[j],b=pts[j+1],t=b.y===a.y?0:(y-a.y)/(b.y-a.y);return lerp(a.x,b.x,t)}}
+function grid(fn,top){const G=new Float32Array(N+1);for(let i=0;i<=N;i++)G[i]=fn(i/N*top);return G}
+function hmat(hex,rough=.85){return new THREE.MeshStandardMaterial({color:C3(hex),roughness:rough,side:THREE.DoubleSide})}
+function heatMat(){return new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.8,side:THREE.DoubleSide})}
+function lathe(pts,m,zs=1,seg=56){const g=new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(Math.max(.002,p[0]),p[1])),seg);const me=new THREE.Mesh(g,m);me.scale.z=zs;return me}
+const ell=(sx,sy,sz,m)=>{const me=new THREE.Mesh(new THREE.SphereGeometry(1,40,24),m);me.scale.set(sx,sy,sz);return me};
+// fold field shared by surfaces and the details sitting on them
+const foldF=(t,y,a,fq)=>a>0?1+a*(.55*Math.sin(fq*t+1.3)+.3*Math.sin((fq+5)*t+y*37)+.15*Math.sin((2*fq+3)*t-y*61)):1;
+function glathe(pts,o){const seg=o.seg||128,n=pts.length,zs=o.zs??.75;const g=new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(Math.max(.002,p[0]),p[1])),seg,Math.PI,Math.PI*2);
+ const ps=g.attributes.position,uv=g.attributes.uv;
+ if(o.cols){const arr=new Float32Array(ps.count*3);for(let i=0;i<ps.count;i++){const c=o.cols[i%n];arr[i*3]=c.r;arr[i*3+1]=c.g;arr[i*3+2]=c.b}g.setAttribute('color',new THREE.BufferAttribute(arr,3))}
+ const am=pts.reduce((s,p)=>s+p[0],0)/n,per=zs===1?2*Math.PI*am:K*am,tl=o.tile||.08,Nu=Math.max(1,Math.round(per/tl));
+ for(let i=0;i<ps.count;i++){const s=Math.floor(i/n);uv.setXY(i,s/seg*Nu,ps.getY(i)/tl)}
+ if(o.warp)for(let i=0;i<ps.count;i++){const q=o.warp(ps.getX(i),ps.getY(i),ps.getZ(i));ps.setXYZ(i,q[0],q[1],q[2])}
+ const shade=!o.cols&&(o.fold||o.fade)?new Float32Array(ps.count*3):null;
+ if(o.fold){const fq=o.foldN||8;for(let i=0;i<ps.count;i++){const x=ps.getX(i),y=ps.getY(i),z=ps.getZ(i),a=o.fold(y),f1=foldF(Math.atan2(x,z),y,a,fq),rp=o.ripple?1+o.ripple(y)*Math.sin(y/.011*6.283):1,f=f1*rp;ps.setX(i,x*f);ps.setZ(i,z*f);
+  if(shade){const dip=(a>0?(1-f1)/a:0)*.55+(o.ripple&&o.ripple(y)>0?(1-rp)/o.ripple(y)*.5:0),c=1-clamp(dip,0,1)*.32;shade[i*3]=shade[i*3+1]=shade[i*3+2]=c}}}
+ if(shade){if(!o.fold)shade.fill(1);if(o.fade)for(let i=0;i<ps.count;i++){const k=o.fade(ps.getX(i),ps.getY(i),ps.getZ(i));for(let c=0;c<3;c++)shade[i*3+c]*=k}g.setAttribute('color',new THREE.BufferAttribute(shade,3));o.mat.vertexColors=true}
+ g.computeVertexNormals();const me=new THREE.Mesh(g,o.mat);me.scale.z=zs;return me}
+// a quad grid placed on a surface function, with metre UVs
+function patch(fn,nu,nv,m,T=.08){const pos=[],uv=[],idx=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const p=fn(i/nu,j/nv);pos.push(p.x,p.y,p.z);uv.push(i/nu,j/nv)}
+ for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,c=a+nu+1,d=c+1;idx.push(a,c,b,b,c,d)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);
+ // metre-scaled uv from edge lengths
+ const p0=fn(0,0),pu=fn(1,0),pv=fn(0,1),su=p0.distanceTo(pu)/T,sv=p0.distanceTo(pv)/T;g.setAttribute('uv',new THREE.Float32BufferAttribute(uv.map((v,k)=>k%2?v*sv:v*su),2));
+ g.computeVertexNormals();const me=new THREE.Mesh(g,m);me.userData.nr=1;return me}
+
+function init3d(){const el=$('#view');if(!window.THREE){el.innerHTML='<div class="err">The 3D viewer could not load. Check your connection and reload.</div>';return false}
+ const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(2,devicePixelRatio||1));r.outputEncoding=THREE.sRGBEncoding;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;el.appendChild(r.domElement);
+ const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(28,1,.05,60);
+ // studio environment: soft top light, two softboxes, darker floor bounce
+ const ec=document.createElement('canvas');ec.width=1024;ec.height=512;const ex=ec.getContext('2d'),eg=ex.createLinearGradient(0,0,0,512);eg.addColorStop(0,'#ffffff');eg.addColorStop(.45,'#e9e6e1');eg.addColorStop(.55,'#cfcbc4');eg.addColorStop(1,'#5f5a54');ex.fillStyle=eg;ex.fillRect(0,0,1024,512);
+ ex.fillStyle='#ffffff';ex.filter='blur(18px)';ex.fillRect(120,90,170,170);ex.fillRect(640,120,120,200);ex.filter='none';
+ const et=new THREE.CanvasTexture(ec);et.mapping=THREE.EquirectangularReflectionMapping;et.encoding=THREE.sRGBEncoding;const pm=new THREE.PMREMGenerator(r);sc.environment=pm.fromEquirectangular(et).texture;
+ sc.add(new THREE.HemisphereLight(0xffffff,0x8a857e,.35));
+ const key=new THREE.DirectionalLight(0xffffff,1.05);key.position.set(1.3,2.8,2.3);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-1.1,right:1.1,top:2.3,bottom:-.2,near:.5,far:8});key.shadow.bias=-.0004;key.shadow.normalBias=.02;key.shadow.radius=4;sc.add(key);
+ const fill=new THREE.DirectionalLight(0xfff4ea,.3);fill.position.set(-2.2,1.6,1.2);sc.add(fill);const rim=new THREE.DirectionalLight(0xffffff,.45);rim.position.set(-.6,2.2,-2.6);sc.add(rim);const lo=new THREE.DirectionalLight(0xffffff,.15);lo.position.set(.4,-2,1.5);sc.add(lo);
+ const root=new THREE.Group();sc.add(root);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(6,6),new THREE.ShadowMaterial({opacity:.18}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;sc.add(floor);
+ const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d'),gr=x.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.3)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,128,128);
+ const sh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.002;sc.add(sh);
+ Object.assign(R3,{r,sc,cam,root,sh,floor,key,el,cy:.9,cd:4});
+ const ro3=new ResizeObserver(()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()});ro3.observe(el);
+ let drag=null,dragY=0;el.addEventListener('pointerdown',e=>{drag=e.clientX;dragY=e.clientY;V.spin=false;$('#spinB').setAttribute('aria-pressed','false');el.setPointerCapture(e.pointerId)});
+ el.addEventListener('pointermove',e=>{if(drag==null)return;V.angle=((V.angle+(e.clientX-drag)*.6)%360+360)%360;V.el=clamp(V.el+(e.clientY-dragY)*.4,-85,85);drag=e.clientX;dragY=e.clientY;syncAng()});
+ el.addEventListener('pointerup',()=>drag=null);el.addEventListener('pointercancel',()=>drag=null);
+ el.addEventListener('wheel',e=>{e.preventDefault();R3.zf=clamp((R3.zf||1)*(e.deltaY>0?1.08:.93),.25,1.8)},{passive:false});
+ const loop=()=>{const h=S.h/100,a=cam.aspect||1,fit=s=>s/2/Math.tan(14*Math.PI/180)/Math.min(1,a*1.25);
+  const t=V.zoom==='upper'?{y:.72*h,d:fit(.7*h)}:V.zoom==='feet'?{y:.05*h,d:fit(.28*h)}:V.zoom==='lower'?{y:.27*h,d:fit(.75*h)}:{y:.47*h,d:fit(1.34*h)};
+  R3.cy+=(t.y-R3.cy)*.12;R3.cd+=(t.d*(R3.zf||1)-R3.cd)*.12;const er=V.el*Math.PI/180;cam.position.set(0,R3.cy+R3.cd*Math.sin(er),R3.cd*Math.cos(er));cam.lookAt(0,R3.cy,0);sh.visible=floor.visible=V.el>-3;
+  if(V.spin){V.angle=(V.angle+.5)%360;syncAng()}root.rotation.y=V.angle*Math.PI/180;
+  {const now=performance.now(),dt=SWING.last?clamp((now-SWING.last)/1000,.001,.05):.016;SWING.last=now;const da=(((V.angle-(SWING.pa??V.angle))%360)+540)%360-180;SWING.pa=V.angle;const om=da*Math.PI/180/dt;SWING.om+=(om-SWING.om)*Math.min(1,dt*12);
+   const target=clamp(-SWING.om*.09,-.45,.45),acc=-55*(SWING.tw.value-target)-6*SWING.v;SWING.v+=acc*dt;SWING.tw.value=clamp(SWING.tw.value+SWING.v*dt,-.6,.6);SWING.fl.value+=(Math.min(.14,Math.abs(SWING.om)*.025)-SWING.fl.value)*Math.min(1,dt*5)}
+  r.render(sc,cam);requestAnimationFrame(loop)};
+ loop();return true}
+
+function build(){if(!R3.root)return;const root=R3.root;
+ while(root.children.length){const o=root.children.pop();o.traverse(m=>{m.geometry&&m.geometry.dispose();if(m.material)(Array.isArray(m.material)?m.material:[m.material]).forEach(q=>q.dispose())})}
+ const b=B(),L=lm(b),h=L.h,cm=v=>v/100,heat=V.heat;
+ const skin=new THREE.MeshPhysicalMaterial({color:C3(S.skin),roughness:.55,sheen:C3('#fff1e8'),envMapIntensity:.5});
+ const hipA=cm(b.hips)/K,waA=cm(b.waist)/K,chA=cm(b.chest)/K,shA=cm(b.shoulder)/2,nkA=cm(.215*b.h*Math.sqrt(b.bf))/(2*Math.PI);
+ const torso=sampler([[.004,L.crotch-.012*h],[hipA*.6,L.crotch],[hipA*.92,L.crotch+.025*h],[hipA,L.hip],[waA,L.waist],[chA,L.chest],[chA*.97,.765*h],[shA*.93,.79*h],[shA*.82,.81*h],[shA*.55,.827*h],[nkA*1.25,.84*h],[nkA,.852*h],[nkA,.885*h],[.004,.89*h]],160);
+ TB=grid(torso,h);TU=TB.slice();
+ const tp=[];for(let i=0;i<=140;i++){const y=lerp(L.crotch-.012*h,.89*h,i/140);tp.push([Math.max(.004,torso(y)),y])}
+ root.add(lathe(tp,skin,.75,64));
+ {const hp=[[.004,.866*h],[.018*h,.869*h],[.034*h,.882*h],[.046*h,.9*h],[.051*h,.922*h],[.052*h,.945*h],[.048*h,.968*h],[.036*h,.986*h],[.018*h,.996*h],[.003,.999*h]].map(p=>new THREE.Vector2(p[0],p[1]));
+  const hg=new THREE.LatheGeometry(new THREE.SplineCurve(hp).getPoints(40),48),hpos=hg.attributes.position;for(let i=0;i<hpos.count;i++){const y=hpos.getY(i),z=hpos.getZ(i);if(z>0&&y<.905*h)hpos.setZ(i,z*(1+.12*clamp((.905*h-y)/(.035*h),0,1)))}hg.computeVertexNormals();
+  const head=new THREE.Mesh(hg,skin);head.scale.set(.86,1,1.02);root.add(head);const zf=.052*h*1.02;
+  const nose=ell(.0065*h,.013*h,.009*h,skin);nose.position.set(0,.922*h,zf*.96);nose.rotation.x=-.25;root.add(nose);
+  for(const s of[-1,1]){const ear=ell(.0045*h,.014*h,.009*h,skin);ear.position.set(s*.052*h*.86,.925*h,-.004*h);ear.rotation.y=s*.3;root.add(ear);const brow=ell(.012*h,.0035*h,.004*h,skin);brow.position.set(s*.017*h,.938*h,zf*.9);root.add(brow)}
+  const lip=ell(.012*h,.003*h,.004*h,new THREE.MeshPhysicalMaterial({color:C3(S.skin).multiplyScalar(.82),roughness:.5}));lip.position.set(0,.893*h,zf*.86);root.add(lip);
+  const hs=S.hair||'short';if(hs!=='none'){const hf={pattern:'solid',base:S.hairColor||'#2b1d14',secondary:S.hairColor||'#2b1d14',accent:'#000000',scale:'fine',texture:'fuzzy',sheen:'satin'},hm=fabMat(hf);hm.roughness=.5;
+   const cap=(k,th,tilt)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,48,24,0,Math.PI*2,0,th),hm);m.scale.set(.0505*h*k,.077*h*k,.0595*h*k);m.rotation.x=tilt;m.position.set(0,.933*h,-.002*h);root.add(m);return m};
+   const R0=.0535*h;if(hs==='buzz')cap(1,Math.PI*.44,-.25);
+   if(hs==='short'||hs==='bun'||hs==='long'){cap(1.06,Math.PI*.46,-.26)}
+   if(hs==='curly'){const c=cap(1.14,Math.PI*.48,-.26),ps=c.geometry.attributes.position;for(let i=0;i<ps.count;i++){const x=ps.getX(i),y=ps.getY(i),z=ps.getZ(i),f=1+.06*Math.sin(x*29)*Math.sin(y*31)*Math.sin(z*27);ps.setXYZ(i,x*f,y*f,z*f)}c.geometry.computeVertexNormals()}
+   if(hs==='bun'){const bn=ell(.026*h,.024*h,.026*h,hm);bn.position.set(0,.985*h,-.04*h);root.add(bn)}
+   if(hs==='long'){const lp2=[];for(let i=0;i<=12;i++){const y=lerp(.95*h,.79*h,i/12);lp2.push(new THREE.Vector2(R0*1.07+(.95*h-y)*.12,y))}const lg=new THREE.LatheGeometry(lp2,40,Math.PI*.5,Math.PI);const lm=new THREE.Mesh(lg,hm);lm.position.y=0;lm.position.z=-.006*h;lm.scale.set(.95,1,.9);root.add(lm)}}}
+ const thR=cm(b.hips*.58)/(2*Math.PI),knR=cm(.215*b.h*Math.sqrt(b.bf))/(2*Math.PI),caR=cm(.21*b.h*Math.pow(b.bf,.7))/(2*Math.PI),anR=cm(.13*b.h)/(2*Math.PI);
+ const legX=hipA*.5,midY=Math.min(.4*h,L.crotch-.04*h);
+ const leg=sampler([[.004,.022*h],[anR,.035*h],[anR*1.15,.08*h],[caR,.19*h],[knR,.285*h],[thR*.88,midY],[thR,L.crotch],[thR*.88,L.crotch+.04*h]],120);
+ LB=grid(leg,h);LU=LB.slice();
+ const lp=[];for(let i=0;i<=90;i++){const y=lerp(.022*h,L.crotch+.04*h,i/90);lp.push([Math.max(.004,leg(y)),y])}
+ const ftL=cm(b.foot),fw=.058*h,feet=[];
+ for(const s of[-1,1]){const m=lathe(lp,skin,1,40);m.position.x=s*legX;root.add(m);const ft=ell(fw/2,.021*h,ftL/2,skin);ft.position.set(s*legX,.021*h,ftL*.26);root.add(ft);feet.push(ft)}
+ const upR=cm(.17*b.h*b.bf)/(2*Math.PI),wrR=cm(.095*b.h)/(2*Math.PI);
+ const arm=sampler([[.004,-.37*h],[wrR,-.355*h],[upR*.8,-.27*h],[upR*.76,-.2*h],[upR,-.1*h],[upR*1.04,-.02*h],[upR*.9,.01*h]],90);
+ const AL=.42*h;AB=grid(d=>arm(-d),AL);AU=AB.slice();
+ const ap=[];for(let i=0;i<=70;i++){const y=lerp(-.37*h,.01*h,i/70);ap.push([Math.max(.004,arm(y)),y])}
+ const arms=[];for(const s of[-1,1]){const g=new THREE.Group();g.position.set(s*(shA-upR*.8),L.shoulder-.025*h,0);g.rotation.z=s*.16;g.userData.s=s;g.add(lathe(ap,skin,1,40));
+  g.add(ell(upR*1.1,upR*1.1,upR*1.1,skin));const hd=ell(wrR*1.25,.048*h,wrR*.65,skin);hd.position.y=-.405*h;g.add(hd);root.add(g);arms.push(g)}
+ const bodyC=y=>gi(TB,y,h)*K*100,col=e=>C3(ZC[e]);
+ const legCover=y=>y<L.crotch?Math.max((legX+gi(LU,y,h))*1.06,gi(LU,y,h)*1.45):0;
+ const V3=(x,y,z)=>new THREE.Vector3(x,y,z),darkHex=(hex,k=.72)=>'#'+new THREE.Color(hex).multiplyScalar(k).getHexString();
+ // shared detail materials and helpers
+ const box=new THREE.BoxGeometry(1,1,1),MC={};const smat=hex=>MC[hex]||(MC[hex]=new THREE.MeshStandardMaterial({color:C3(hex),roughness:.7}));
+ const metal=new THREE.MeshStandardMaterial({color:C3('#b7b2a8'),metalness:.85,roughness:.32}),copper=new THREE.MeshStandardMaterial({color:C3('#b87333'),metalness:.85,roughness:.35});
+ function stitches(pts,hex,parent=root,gap=.0042,len=.0026,th=.0008){if(pts.length<2)return;const cv=new THREE.CatmullRomCurve3(pts),Ln=cv.getLength(),n=Math.max(2,Math.floor(Ln/gap)),im=new THREE.InstancedMesh(box,smat(hex),n),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),X=V3(1,0,0),sc=V3(len,th,th);
+  for(let i=0;i<n;i++){const t=(i+.5)/n;q.setFromUnitVectors(X,cv.getTangentAt(t));m4.compose(cv.getPointAt(t),q,sc);im.setMatrixAt(i,m4)}im.castShadow=false;im.userData.ns=1;parent.add(im)}
+ function seam(pts,hex,parent=root,r=.0011){if(pts.length<2)return;const me=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(8,pts.length*3),r,5),smat(hex));me.userData.ns=1;parent.add(me);return me}
+ function rim(pts,f,parent=root,r=.0024,closed=false){const t=fabTex(f),g=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,closed),Math.max(16,pts.length*3),r,8,closed),cvl=new THREE.CatmullRomCurve3(pts,closed).getLength(),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*cvl/t.T,uv.getY(i)*2*Math.PI*r/t.T);const me=new THREE.Mesh(g,fabMat(f));me.userData.nr=1;parent.add(me);return me}
+ const path=(fn,a,b2,n=40)=>{const o=[];for(let i=0;i<=n;i++)o.push(fn(lerp(a,b2,i/n)));return o};
+ function button(p,t,hex,parent=root,r=.0058){const g=new THREE.CylinderGeometry(r,r*.95,.0026,24),top=new THREE.MeshStandardMaterial({color:C3(hex),map:buttonTex(),roughness:.35}),side=new THREE.MeshStandardMaterial({color:C3(hex),roughness:.4});const me=new THREE.Mesh(g,[side,top,side]);me.rotation.order='YXZ';me.rotation.y=t;me.rotation.x=Math.PI/2;me.position.copy(p);parent.add(me);return me}
+ function decal(d,fn){const tx=decalTex(d.img);if(!tx)return;const pos=[],uv=[],idx=[],nu=24,nv=12;for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const p=fn(i/nu,j/nv);pos.push(p.x,p.y,p.z);uv.push(i/nu,j/nv)}
+  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b2=a+1,c=a+nu+1,dd=c+1;idx.push(a,c,b2,b2,c,dd)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  const me=new THREE.Mesh(g,new THREE.MeshPhysicalMaterial({map:tx,transparent:true,alphaTest:.3,roughness:.6,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));me.userData.nr=1;me.userData.ns=1;return me}
+ const decalsAt=(sp,set)=>(sp.decals||[]).filter(d=>set.includes(d.pos));
+ const sw=(sp)=>sp.stripes&&sp.stripes.where!=='none'?sp.stripes:null;
+ function torsoPiece(y0,y1,aFn,eFn,th,sp,o={}){const n=120,pts=[],cols=[];for(let i=0;i<=n;i++){const y=lerp(y0,y1,i/n);pts.push([aFn(y),y]);if(heat)cols.push(col(cls(eFn(y),th)))}
+  const upd=[];for(let i=0;i<=N;i++){const y=i/N*h;if(y>=y0&&y<=y1)upd.push([i,aFn(y)])}upd.forEach(([i,a])=>{if(a>TU[i])TU[i]=a});
+  const me=glathe(pts,{mat:heat?heatMat():fabMat(sp.fabric),tile:tileM(sp.fabric),cols:heat?cols:null,fold:o.fold,foldN:o.foldN,warp:o.warp});root.add(me);return me}
+ const surfOf=(aFn,fold,fq=8)=>(t,y,off=.0015)=>{const a=aFn(y)*foldF(t,y,fold?fold(y):0,fq)+off;return V3(Math.sin(t)*a,y,Math.cos(t)*a*.75)};
+ const ribF=sp=>({...sp.fabric,texture:'ribbed',photo:null,pattern:sp.rib_color?'solid':(sp.fabric.pattern==='heather'?'heather':'solid'),base:sp.rib_color||sp.fabric.base});
+ const knitLike=f=>['jersey','ribbed','cable','waffle'].includes(f.texture)||['knit','heather'].includes(f.pattern);
+ function sleeves(sp,cat,eK){const end={none:0,cap:.05,short:.12,elbow:.19,three:.25,long:.35}[sp.sleeve]*h;if(!end)return;const d0=-.012*h,f={fitted:1.12,regular:cat==='outer'?1.42:1.26,wide:1.6,puff:1.3}[sp.sleeve_fit]||1.26;
+  const rF=d=>{let r=Math.max(gi(AU,Math.max(0,d),AL)*1.06+.002,gi(AB,Math.max(0,d),AL)*f,upR*.95*(d<.05*h?1.15:0));if(sp.sleeve_fit==='puff')r*=1+.45*Math.sin(Math.PI*clamp((d-d0)/(end-d0),0,1))*(end<.2*h?1:.4);if(sp.sleeve_fit==='wide')r*=1+.35*clamp(d/end,0,1);return r};
+  const pts=[];for(let i=0;i<=40;i++){const d=lerp(end,d0,i/40);pts.push([rF(d),-d])}const r0=rF(d0);for(let k=1;k<=6;k++){const a=k/6*Math.PI/2;pts.push([r0*Math.max(.35,Math.cos(a)),-d0+Math.sin(a)*.03*h])}
+  const upd=[];for(let i=0;i<=N;i++){const d=i/N*AL;if(d<=end)upd.push([i,rF(d)])}upd.forEach(([i,a])=>{if(a>AU[i])AU[i]=a});
+  const fa=y=>(sp.sleeve_fit==='fitted'?.006:.016)*clamp(-y/end,0,1)+(end>.3*h?.012*Math.exp(-(((-y-.19*h)/(.025*h))**2)):0);
+  const cuffH=sp.cuff==='shirt'?.032*h:sp.cuff==='ribbed'?.035*h:0;
+  for(const a of arms){const s=a.userData.s;a.add(glathe(pts,{mat:heat?hmat(ZC[eK]):fabMat(sp.fabric),tile:tileM(sp.fabric),zs:1,seg:64,fold:fa,foldN:7}));if(heat)continue;
+   const P=(t,d,off=.0012)=>{const r=rF(d)*foldF(t,-d,fa(-d),7)+off;return V3(Math.sin(t)*r,-d,Math.cos(t)*r)},ring=(d,off)=>path(t=>P(t,d,off),0,Math.PI*2,48);
+   seam(ring(.03*h,.0012),darkHex(sp.fabric.base,.86),a,.0007);
+   {const st=sw(sp);if(st&&st.where==='sleeves'){const n=st.count,m=hmat(st.color,.7);for(let k=0;k<n;k++){const off=(k-(n-1)/2)*.014;const me=patch((u,v)=>{const dd=lerp(.012*h,end-cuffH-.004,v),r=rF(dd);return P(s*Math.PI/2+(off+(u-.5)*.008)/r,dd,.0018)},2,30,m);me.userData.nr=1;a.add(me)}}}
+   for(const dl of decalsAt(sp,[s>0?'sleeve-left':'sleeve-right'])){const wd=dl.w/100,hd=wd*(dl.ar||.5),dc=Math.min(.07*h,end*.5);const me=decal(dl,(u,v)=>{const dd=dc+(.5-v)*hd,r=rF(dd);return P(s*Math.PI/2+(u-.5)*wd/r,dd,.0022)});if(me)a.add(me)}seam(path(d=>P(-s*Math.PI/2,d,.0008),.01*h,end-cuffH-.002,20),darkHex(sp.fabric.base),a);
+   if(sp.cuff!=='none'){const rr=d=>rF(d)*(sp.cuff==='ribbed'?.94:1.04),cf=sp.cuff==='ribbed'?ribF(sp):sp.fabric,cp=[];for(let i=0;i<=6;i++){const d=lerp(end,end-cuffH,i/6);cp.push([rr(d)+.0015,-d])}
+    a.add(glathe(cp,{mat:fabMat(cf),tile:tileM(cf),zs:1,seg:64}));seam(path(t=>V3(Math.sin(t)*(rr(end-cuffH)+.002),-(end-cuffH),Math.cos(t)*(rr(end-cuffH)+.002)),0,Math.PI*2,48),darkHex(sp.fabric.base),a);
+    if(sp.cuff==='shirt'){stitches(path(t=>V3(Math.sin(t)*(rr(end)+.0025),-(end-.004),Math.cos(t)*(rr(end)+.0025)),0,Math.PI*2,60),darkHex(sp.fabric.base,.85),a);button(V3(Math.sin(s*2.6)*(rr(end-cuffH/2)+.003),-(end-cuffH/2),Math.cos(s*2.6)*(rr(end-cuffH/2)+.003)),s*2.6,sp.trim,a,.0045)}}
+   else{rim(ring(end,.0005),sp.fabric,a,.0018,true);stitches(ring(end-.012,.0016),darkHex(sp.fabric.base,.85),a);if(knitLike(sp.fabric))stitches(ring(end-.018,.0016),darkHex(sp.fabric.base,.85),a)}}}
+ function collar(sp,neckTop,kind){const rn=nkA*1.28,sh=kind==='mandarin'?.026*h:.018*h,y0=neckTop-.006*h,y1=y0+sh,P=(t,r,y)=>V3(Math.sin(t)*r,y,Math.cos(t)*r*.75),d=.09,m=fabMat(kind==='polo'?{...sp.fabric,texture:'ribbed'}:sp.fabric);
+  root.add(patch((u,v)=>P(lerp(d,2*Math.PI-d,u),rn,lerp(y0,y1,v)),64,4,m,tileM(sp.fabric)));
+  stitches(path(t=>P(t,rn+.002,y1-.004),d,2*Math.PI-d,70),darkHex(sp.fabric.base,.85));
+  if(kind==='mandarin')return;
+  const leaf=(u,v)=>{const t=lerp(d,2*Math.PI-d,u),fr=Math.pow(Math.max(0,Math.cos(t)),2),w=lerp(kind==='polo'?.032:.04,kind==='polo'?.05:.075,fr),tt=t+(t<Math.PI?1:-1)*.22*fr*v,r=rn+.003+v*w*.75+Math.sin(Math.PI*v)*.006,y=y1+.002-v*w*(.85+.6*fr);return P(tt,r,y)};
+  root.add(patch(leaf,64,6,m,tileM(sp.fabric)));
+  stitches(path(u=>{const p=leaf(u,.93);return p.multiplyScalar(1).add(V3(0,0,0))},0,1,90),darkHex(sp.fabric.base,.85))}
+ function topPiece(g0,layer){const g=fillG({...g0},b),sp=g.spec,f=sp.fabric;const hem=Math.max(.05*h,hemAt(g.length,L)),pad=1+.014*layer,neckTop=.848*h;
+  const flare={pencil:.95,'a-line':1.28,pleated:1.38,flared:1.6}[sp.skirt]||1.28;
+  const Cg=y=>y>=L.chest?g.chest:y>=L.waist?lerp(g.waist,g.chest,(y-L.waist)/(L.chest-L.waist)):y>=L.hip?lerp(g.hips,g.waist,(y-L.hip)/(L.waist-L.hip)):g.cat==='dress'?g.hips*(1+(flare-1)*Math.min(1,(L.hip-y)/(L.hip-.1*h))):g.hips*(sp.hem==='flared'?1+.25*Math.min(1,(L.hip-y)/(.1*h)):1);
+  const base=y=>Math.max(gi(TU,y,h)*pad+.002,legCover(y)),ca=Math.max(cm(g.chest)/K,gi(TU,L.chest,h)*pad+.002);
+  const aFn=y=>{if(y>=L.chest){const t=Math.min(1,(y-L.chest)/(L.shoulder-.005*h-L.chest));return Math.max(base(y)*1.02,lerp(ca,base(y)*1.03,t))}let a=Math.max(base(y),cm(Cg(y))/K);if(sp.hem==='ribbed'&&y<hem+.035*h)a=Math.max(base(y),a*.96);return a};
+  const chE=g.chest-b.chest,eFn=y=>y>=L.chest||y<L.crotch&&g.cat!=='dress'?chE:y<L.crotch?g.hips-b.hips:Cg(y)-bodyC(y);
+  const NL=sp.collar==='lapel'?'lapel':sp.closure==='wrap'?'wrap':sp.neckline,vb=neckTop-({v:.09,wrap:.12,lapel:g.cat==='outer'?.22:.17}[NL]||0)*h,VW=NL==='wrap'?.42:.5;
+  const nb=t=>{const at=Math.abs(t);if((NL==='v'||NL==='wrap'||NL==='lapel')&&at<VW)return vb+at/VW*(neckTop-vb);
+   if(NL==='scoop'&&at<1.3)return neckTop-.06*h*Math.max(0,Math.cos(t*1.2));if(NL==='square'&&at<.6)return neckTop-.05*h;if(NL==='boat'&&at<1.35)return neckTop-.02*h*Math.cos(t);return neckTop};
+  const lift=t=>sp.hem==='curved'?.045*h*Math.sin(t)**2:0;
+  const warp=(x,y,z)=>{let t=Math.atan2(x,z),r=Math.hypot(x,z),ny=y+lift(t)*clamp(1-(y-hem)/(.12*h),0,1);const lim=nb(t);if(ny>lim)ny=lim;if(ny!==y)r*=aFn(ny)/Math.max(1e-4,aFn(y));if(sp.closure==='open'&&Math.abs(t)<.1)t=(t<0?-1:1)*.1;return[Math.sin(t)*r,ny,Math.cos(t)*r]};
+  const loose=clamp((g.chest-b.chest)/400,.004,.035),fq=sp.skirt==='pleated'&&g.cat==='dress'?18:8;
+  const fold=y=>y>L.chest?0:(g.cat==='dress'&&y<L.hip?(sp.skirt==='pleated'?.05:.03):loose)*clamp((L.chest-y)/(L.chest-hem),0,1);
+  torsoPiece(hem,neckTop,aFn,eFn,TH.top,sp,{warp,foldN:fq,fold});
+  sleeves(sp,g.cat,cls(chE,TH.top));if(heat)return;
+  const S2=surfOf(aFn,fold,fq),dk=darkHex(f.base),th=darkHex(f.base,.86),knit=knitLike(f);
+  // hem: rolled edge + stitching
+  if(sp.hem==='ribbed'){const rf=ribF(sp),rp=[];for(let i=0;i<=6;i++){const y=lerp(hem,hem+.035*h,i/6);rp.push([aFn(y)*foldF(0,y,fold(y),fq)*1.004+.001,y])}root.add(glathe(rp,{mat:fabMat(rf),tile:tileM(rf),seg:128}));seam(path(t=>S2(t,hem+.035*h,.003),0,Math.PI*2,90),dk)}
+  else{rim(path(t=>S2(t,hem+lift(t),.0006),-Math.PI,Math.PI,120),f,root,.0022);stitches(path(t=>S2(t,hem+lift(t)+.014,.0018),-Math.PI,Math.PI,140),th);if(knit)stitches(path(t=>S2(t,hem+lift(t)+.02,.0018),-Math.PI,Math.PI,140),th)}
+  // side and shoulder seams
+  for(const s of[-1,1]){seam(path(y=>S2(s*Math.PI/2,y,.0006),hem+lift(s*Math.PI/2)+.004,L.chest+.035*h,30),dk);seam(path(y=>S2(s*Math.PI/2,y,.0006),L.shoulder-.012*h,neckTop-.004*h,12),dk)}
+  if(g.cat==='dress')seam(path(t=>S2(t,L.waist,.001),-Math.PI,Math.PI,90),darkHex(f.base,.86),root,.0008);
+  // neckline finish
+  const neckPath=off=>path(t=>{const y=nb(t);return S2(t,Math.min(y,neckTop)-.002,off)},-Math.PI,Math.PI,160);
+  if(NL==='mock'||NL==='turtle'){const rf=ribF(sp),rp=[];for(let i=0;i<=8;i++){const y=lerp(neckTop-.008*h,neckTop+(NL==='turtle'?.045:.024)*h,i/8);rp.push([nkA*1.22+(NL==='turtle'?.004*Math.sin(i/8*Math.PI):0),y])}root.add(glathe(rp,{mat:fabMat(rf),tile:tileM(rf),seg:96}))}
+  else if(NL==='hood'){const hm=fabMat(f);const hd=new THREE.Mesh(new THREE.SphereGeometry(1,40,24,0,Math.PI*2,0,Math.PI*.62),hm);hd.scale.set(.085*h,.07*h,.06*h);hd.rotation.x=-2.2;hd.position.set(0,.835*h,-nkA*.75-.03*h);root.add(hd);rim(neckPath(.002),{...f,texture:'ribbed'},root,.006,true);
+   for(const s of[-1,1]){const dp=[S2(s*.2,neckTop-.01*h,.006),S2(s*.21,neckTop-.06*h,.01),S2(s*.19,neckTop-.11*h,.012)];seam(dp,'#f2f0ea',root,.0022);const tip=new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,.016,10),metal);tip.position.copy(dp[2]).add(V3(0,-.008,0));root.add(tip)}}
+  else if(['shirt','polo','mandarin'].includes(sp.collar))collar(sp,neckTop,sp.collar);
+  else if(NL!=='lapel'){const band=knit?ribF(sp):f;rim(neckPath(.003),band,root,knit?.0055:.003,true);stitches(neckPath(.0045).map(p=>p.clone().add(V3(0,-.012,0))),th)}
+  // lapels with notch, plus upper collar
+  if(NL==='lapel'){const lm2=fabMat(f);for(const s of[-1,1]){const E=e=>{const t=s*VW*e,y=vb+e*(neckTop-vb);return[t,y]};
+    const lap=(u,v)=>{const e=u,[t,y]=E(e),w=.085*Math.sin(Math.PI/2*Math.min(1,e/.8))*(e>.8?lerp(1,.45,(e-.8)/.2):1);return S2(t+s*(w/(aFn(y)+.01))*v,y-.018*v*e,.004+.006*v)};
+    root.add(patch(lap,30,4,lm2,tileM(f)));stitches(path(e=>lap(e,.9),.05,.97,60),th);seam(path(e=>lap(e,0),0,1,30),dk)}
+   collar({...sp,collar:'shirt'},neckTop,'shirt')}
+  // front closure
+  const ctop=NL==='lapel'||NL==='v'||NL==='wrap'?vb-.012*h:neckTop-.02*h;
+  if(sp.closure==='buttons'||sp.closure==='zip'){const pw=sp.closure==='zip'?.012:.016,pl=(u,v)=>{const y=lerp(hem+lift(0)+.002,ctop+.01*h,v),a=aFn(y);return S2(lerp(-pw,pw,u)/a,y,.0022)};
+   root.add(patch(pl,4,60,fabMat(f),tileM(f)));for(const s of[-1,1])stitches(path(v=>pl(s>0?.95:.05,v).add(V3(0,0,.0006)),0,1,60),th)}
+  if(sp.closure==='buttons'){const n=sp.buttons||Math.max(3,Math.round((ctop-hem)/(.07*h)));for(let i=0;i<n;i++){const y=lerp(ctop,hem+.05*h,n>1?i/(n-1):0);button(S2(0,y,.0045),0,sp.trim,root,g.cat==='outer'?.011:.0058)}}
+  if(sp.closure==='zip'){const zp=path(y=>S2(0,y,.004),hem+.004,ctop,80),cv=new THREE.CatmullRomCurve3(zp),Ln=cv.getLength(),n=Math.floor(Ln/.0028),im=new THREE.InstancedMesh(box,metal,n),m4=new THREE.Matrix4(),q=new THREE.Quaternion();
+   for(let i=0;i<n;i++){const p=cv.getPointAt((i+.5)/n);p.x+=(i%2?1:-1)*.0012;m4.compose(p,q,V3(.0042,.0016,.0014));im.setMatrixAt(i,m4)}root.add(im);const pull=new THREE.Mesh(new THREE.BoxGeometry(.008,.02,.002),metal);pull.position.copy(S2(0,ctop-.012,.007));root.add(pull)}
+  if(sp.closure==='wrap'){const m=fabMat(f),p=S2(.35,L.waist,.008);const bow=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),m);bow.scale.set(.016,.01,.006);bow.position.copy(p);root.add(bow);for(const s of[-1,1]){const tl=[p.clone(),S2(.35+s*.05,L.waist-.05*h,.012),S2(.35+s*.07,L.waist-.11*h,.012)];rim(tl,f,root,.004)}
+}
+  // pockets
+  const pocketP=(tc,yc,w,hh,pointy)=>(u,v)=>{const y=yc-hh/2+v*hh+(pointy?(1-v)*-.012*(1-Math.abs(u-.5)*2):0),a=aFn(y);return S2(tc+(u-.5)*w/a,y,.0035)};
+  const pocket=(fn)=>{root.add(patch(fn,10,10,fabMat(f),tileM(f)));const o=[];for(let i=0;i<=20;i++)o.push(fn(.04,1-i/20).add(V3(0,0,.0008)));for(let i=0;i<=20;i++)o.push(fn(.04+.92*i/20,0.04).add(V3(0,0,.0008)));for(let i=0;i<=20;i++)o.push(fn(.96,i/20).add(V3(0,0,.0008)));stitches(o,th);stitches(path(u=>fn(u,.92).add(V3(0,0,.0008)),0,1,20),th)};
+  if(sp.pockets==='chest')pocket(pocketP(.42,.735*h,.1*h*.55*.9,.11*h*.55*.9,g.cat==='top'));
+  if(sp.pockets==='patch')for(const s of[-1,1])pocket(pocketP(s*.6,Math.max(hem+.08*h,L.hip),.08*h,.085*h));
+  if(sp.pockets==='side')for(const s of[-1,1]){const y=Math.max(hem+.07*h,L.hip+.01*h),fl=(u,v)=>{const yy=y-v*.03,a=aFn(yy);return S2(s*.78+(u-.5)*.085/a,yy,.004+.002*v)};root.add(patch(fl,8,3,fabMat(f),tileM(f)));stitches(path(u=>fl(u,.85).add(V3(0,0,.0008)),.05,.95,20),th);seam(path(u=>fl(u,0),0,1,10),dk)}
+  {const st=sw(sp);if(st&&st.where==='chest'){const n=st.count,m=hmat(st.color,.75);for(let k=0;k<n;k++){const yc=.7*h+(k-(n-1)/2)*.024;const me=patch((u,v)=>S2(lerp(-Math.PI,Math.PI,u),yc+(v-.5)*.013,.0019),128,2,m);me.userData.nr=1;root.add(me)}}}
+  {const PT={'chest-left':[.42,.735*h],'chest-right':[-.42,.735*h],'chest-center':[0,.715*h],'full-front':[0,.66*h],'back-center':[Math.PI,.74*h],'back-neck':[Math.PI,.815*h],'hem-left':[.5,hem+lift(.5)+.07*h],'hem-right':[-.5,hem+lift(.5)+.07*h]};
+   for(const dl of decalsAt(sp,Object.keys(PT))){const[tc,yc]=PT[dl.pos],wd=dl.w/100,hd=wd*(dl.ar||.5),back=Math.abs(tc)>2;const me=decal(dl,(u,v)=>{const y=yc+(v-.5)*hd,a=aFn(y);return S2(tc+(u-.5)*wd/(a*.88),y,.0026)});if(me)root.add(me)}}
+  if(sp.graphic&&!(sp.decals||[]).length){const gr=sp.graphic,sz={small:.45,medium:.75,large:1.1}[gr.size]||.75,left=gr.position==='chest-left',full=gr.position==='full-front',arc=(left?.45:full?1.3:1)*sz,hh=arc*.5*.17*(full?1.3:1),y=left?.735*h:full?.68*h:.71*h,t0=left?.42:0;
+   const gp=(u,v)=>{const yy=y-hh/2+v*hh,t=t0+(u-.5)*arc;return S2(t,yy,.0016)};const me=patch(gp,40,12,new THREE.MeshPhysicalMaterial({map:graphicTex(gr),transparent:true,alphaTest:.35,roughness:.75,side:THREE.DoubleSide}));
+   const uv=me.geometry.attributes.uv;for(let i=0;i<uv.count;i++){const k=i%41,j=Math.floor(i/41);uv.setXY(i,k/40,j/12)}root.add(me)}}
+ function bottomPiece(g0){const g=fillG({...g0},b),sp=g.spec,f=sp.fabric,top={high:L.waist+.012*h,mid:L.waist-.012*h,low:L.hip+.02*h}[sp.rise]||L.waist-.012*h,dk=darkHex(f.base),thc=sp.pockets==='jeans'?(sp.trim||'#c8892d'):darkHex(f.base,.86),jeans=sp.pockets==='jeans';
+  if(g.cat==='skirt'){const hem=Math.max(.04*h,top-cm(g.length)),fl={pencil:.95,'a-line':1.28,pleated:1.38,flared:1.6}[sp.skirt]||1.28;
+   const Cg=y=>y>=L.hip?lerp(g.hips,g.waist,(y-L.hip)/(top-L.hip)):g.hips*(1+(fl-1)*Math.min(1,(L.hip-y)/(.3*h)));
+   const aF=y=>Math.max(gi(TU,y,h)*1.012+.002,legCover(y)*(sp.skirt==='pencil'?.98:1),cm(Cg(y))/K),fq=sp.skirt==='pleated'?18:8,fold=y=>y<L.hip?(sp.skirt==='pleated'?.05:sp.skirt==='pencil'?.006:.03)*clamp((L.hip-y)/(L.hip-hem),0,1):0;
+   torsoPiece(hem,top,aF,y=>y<L.crotch?g.hips-b.hips:Cg(y)-bodyC(y),TH.bh,sp,{foldN:fq,fold});if(heat)return;const S2=surfOf(aF,fold,fq);
+   const wb=[];for(let i=0;i<=6;i++){const y=lerp(top-.03*h,top,i/6);wb.push([aF(y)*1.012+.001,y])}root.add(glathe(wb,{mat:fabMat(f),tile:tileM(f),seg:128}));seam(path(t=>S2(t,top-.03*h,.004),-Math.PI,Math.PI,90),dk);
+   rim(path(t=>S2(t,hem,.0006),-Math.PI,Math.PI,140),f,root,.0022);stitches(path(t=>S2(t,hem+.016,.0018),-Math.PI,Math.PI,160),darkHex(f.base,.86));for(const s of[-1,1])seam(path(y=>S2(s*Math.PI/2,y,.0008),hem+.004,top-.03*h,30),dk);return}
+  const legS=g.cat==='shorts'&&['balloon','flare','bootcut'].includes(sp.leg)?'wide':sp.leg,drop=({baggy:.035,balloon:.028,wide:.012,relaxed:.008}[legS]||0)*h,LC=L.crotch-drop;
+  const Cg=y=>y>=L.hip?lerp(g.hips,g.waist,(y-L.hip)/(top-L.hip)):lerp(g.hips*.96,g.hips,clamp((y-LC)/(L.hip-LC),0,1));
+  const hem=Math.max(.028*h,LC-cm(g.inseam)),bTh=b.hips*.58;
+  // leg template: thigh, knee and hem as multiples of a thigh circumference (cm); chart values win
+  const T={skinny:[1.04,.9,.62],slim:[1.1,.84,.66],straight:[1.14,.9,.82],tapered:[1.14,.82,.6],relaxed:[1.2,1.0,.92],bootcut:[1.12,.84,.9],wide:[1.3,1.25,1.3],baggy:[1.42,1.35,1.3],balloon:[1.42,1.5,.78],flare:[1.12,.8,1.25]}[legS]||[1.14,.9,.82];
+  const thC=g.thigh||Math.max(bTh*T[0],g.hips*.6*(T[0]/1.14)),knC=g.knee||thC*T[1]/T[0],opC=g.opening||(g.cat==='shorts'?thC*.96:thC*T[2]/T[0]);
+  const thG=cm(thC)/(2*Math.PI),knG=cm(knC)/(2*Math.PI),opG=cm(opC)/(2*Math.PI),kY=Math.max(hem+.02*h,.285*h-drop*.3);
+  const aF0=y=>Math.max(gi(TU,y,h)*1.012+.002,cm(Cg(y))/K),aF=y=>y<L.hip?Math.max(aF0(y),(legX+thG*1.02)*(1-.25*clamp((y-LC)/(L.hip-LC),0,1))):aF0(y);
+  const aS=y=>y>=LC?aF(y):Math.max(.004,aF(LC)*Math.sqrt(clamp((y-(LC-.025*h))/(.025*h),0,1)));
+  const zk=y=>{const t=clamp((y-LC)/(L.hip-LC),0,1),a=Math.max(1e-4,aS(y)),lo=Math.min(1,Math.max(thG*1.06/(a*.75),(gi(TB,y,h)+.006)/a));return lerp(lo,1,t*t)};
+  torsoPiece(LC-.025*h,top,aS,y=>Cg(Math.max(y,LC))-bodyC(Math.max(y,LC)),TH.bh,sp,{warp:(x,y,z)=>[x,y,z*zk(y)]});
+  const prof=y=>{if(y>=LC)return thG;if(legS==='skinny')return gi(LB,y,h)*1.06+.003;if(g.cat==='shorts')return lerp(opG,thG,clamp((y-hem)/(LC-hem),0,1));
+   if(legS==='balloon'){const u=clamp((y-hem)/(LC-hem),0,1),kU=clamp((kY-hem)/(LC-hem),.15,.85);const bulge=Math.sin(Math.PI*clamp(u/(kU*2),0,1));return u<kU?lerp(opG,knG,Math.pow(u/kU,.55)):lerp(knG,thG,Math.pow((u-kU)/(1-kU),1.6))*(1+.05*bulge)}
+   if(y>kY)return lerp(knG,thG,Math.pow((y-kY)/(LC-kY),1.2));return lerp(opG,knG,Math.pow(clamp((y-hem)/(kY-hem),0,1),legS==='flare'||legS==='bootcut'?.7:1))};
+  const rF=y=>Math.max(gi(LB,y,h)*1.03+.002,prof(y))*(y>LC?1-.3*clamp((y-LC)/(.06*h+drop),0,1):1);
+  const legTop=LC+.06*h+drop,pts=[],cols=[];for(let i=0;i<=110;i++){const y=lerp(hem,legTop,i/110);const r=rF(y);pts.push([r,y]);if(heat)cols.push(col(cls((r-gi(LB,y,h))*2*Math.PI*100,TH.bh)))}
+  const upd=[];for(let i=0;i<=N;i++){const y=i/N*h;if(y>=hem&&y<=legTop)upd.push([i,rF(y)])}upd.forEach(([i,a])=>{if(a>LU[i])LU[i]=a});
+  const vol=y=>clamp((rF(y)-gi(LB,y,h))/Math.max(.02,rF(y)),0,.8);
+  const stack=g.cat!=='shorts'?clamp((g.inseam-b.inseam+(legS==='baggy'?4:0))/8,0,1):0;
+  const lfold=y=>legS==='skinny'?.008*clamp(1-(y-hem)/(.25*h),0,1):.012+.085*vol(y)*(.55+.45*clamp(1-(y-hem)/(.4*h),0,1))+.012*Math.exp(-(((y-kY)/(.03*h))**2));
+  const rip=y=>stack*(legS==='baggy'||legS==='wide'?.045:.025)*clamp(1-(y-hem)/(.07*h),0,1);
+  const fq=legS==='baggy'||legS==='wide'||legS==='balloon'?5:6,isDen=f.pattern==='denim';
+  const fade=isDen?(x,y,z)=>{const t=Math.atan2(x,z),front=Math.max(0,Math.cos(t)),th=Math.exp(-(((y-(LC-.08*h))/(.07*h))**2)),kn=Math.exp(-(((y-kY)/(.035*h))**2));return .9+.22*front*(th*.9+kn*.6)-.06*Math.max(0,-Math.cos(t))}:null;
+  const bow=y=>{if(legS!=='balloon'&&legS!=='baggy')return 0;const u=clamp((y-hem)/(LC-hem),0,1);return(legS==='balloon'?.022:.008)*h*Math.pow(Math.sin(Math.PI*Math.min(1,u*1.15)),1.3)};
+  const bend=legS==='balloon'||legS==='baggy'?s=>(x,y,z)=>{const u=clamp((y-hem)/(LC-hem),0,1);return[x+s*bow(y),y,z+(legS==='balloon'?.011*h*Math.sin(Math.PI*u):0)]}:null;
+  for(const s of[-1,1]){const me=glathe(pts,{mat:heat?heatMat():fabMat(f),tile:tileM(f),cols:heat?cols:null,zs:1,seg:96,fold:lfold,foldN:fq,ripple:rip,fade,warp:bend?bend(s):null});me.position.x=s*legX;root.add(me)}
+  if(heat)return;const S2=surfOf(aF,null),LP=(s,t,y,off=.0012)=>{const r=rF(y)*foldF(t,y,lfold(y),fq)*(1+rip(y)*Math.sin(y/.011*6.283))+off,u=clamp((y-hem)/(LC-hem),0,1);return V3(s*legX+s*bow(y)+Math.sin(t)*r,y,Math.cos(t)*r+(legS==='balloon'?.011*h*Math.sin(Math.PI*u):0))};
+  // waistband, loops, button
+  const wbT=top-.032*h,wb=[];for(let i=0;i<=6;i++){const y=lerp(wbT,top,i/6);wb.push([aF(y)*1.014+.0015,y])}root.add(glathe(wb,{mat:fabMat(f),tile:tileM(f),seg:128}));
+  const WB=(t,y,off)=>{const a=aF(y)*1.014+.0015+off;return V3(Math.sin(t)*a,y,Math.cos(t)*a*.75)};
+  stitches(path(t=>WB(t,top-.004,.0012),-Math.PI,Math.PI,160),thc);stitches(path(t=>WB(t,wbT+.004,.0012),-Math.PI,Math.PI,160),thc);seam(path(t=>WB(t,wbT,.0004),-Math.PI,Math.PI,120),dk);
+  if(sp.waistband==='belt'){const bf={pattern:'solid',base:'#2a211b',secondary:'#2a211b',accent:'#2a211b',scale:'medium',texture:'leather',sheen:'leather'},bp=[];for(let i=0;i<=4;i++){const y=lerp(wbT+.004,top-.004,i/4);bp.push([aF(y)*1.014+.006,y])}root.add(glathe(bp,{mat:fabMat(bf),tile:.08,seg:128}));
+   const bk=new THREE.Mesh(new THREE.TorusGeometry(.016,.0028,8,4),metal);bk.rotation.z=Math.PI/4;bk.scale.set(1.3,.9,1);bk.position.copy(WB(0,(wbT+top)/2,.009));root.add(bk)}
+  else{for(const t of[.6,-.6,1.45,-1.45,Math.PI]){const lp2=(u,v)=>{const y=lerp(wbT-.006,top+.002,v),a=aF(y)*1.014+.0015;return V3(Math.sin(t+(u-.5)*.011/a)*(a+.003),y,Math.cos(t+(u-.5)*.011/a)*(a+.003)*.75)};root.add(patch(lp2,2,4,fabMat(f),tileM(f)));stitches([lp2(.5,.08),lp2(.5,.12)],thc);stitches([lp2(.5,.9),lp2(.5,.94)],thc)}
+   if(jeans||g.cat==='bottom'){const bt=new THREE.Mesh(new THREE.CylinderGeometry(.0085,.0085,.004,24),jeans?metal:smat(darkHex(f.base,.6)));bt.rotation.x=Math.PI/2;bt.position.copy(WB(0,(wbT+top)/2,.004));root.add(bt)}}
+  // fly
+  if(g.cat!=='shorts'||true){const fl=path(e=>{const y=lerp(wbT-.002,LC+.035*h,e),t=e<.82?.11:lerp(.11,0,(e-.82)/.18);return S2(-t,y,.003)},0,1,30);stitches(fl,thc);seam(path(y=>S2(0,y,.0016),wbT,LC+.03*h,12),dk)}
+  // pockets
+  for(const s of[-1,1]){if(jeans||sp.pockets==='patch'){const scoop=path(e=>S2(s*lerp(.38,.92,e),lerp(wbT,wbT-.065*h,Math.sin(e*Math.PI/2)),.0025),0,1,24);seam(scoop,dk);stitches(scoop.map(p=>p.clone().multiplyScalar(1).add(V3(0,-.005,0))),thc);
+    if(jeans){const rv=new THREE.Mesh(new THREE.SphereGeometry(.0028,10,8),copper);rv.position.copy(scoop[scoop.length-1]);root.add(rv);const rv2=rv.clone();rv2.position.copy(S2(s*.38,wbT-.004,.004));root.add(rv2)}}
+   else if(sp.pockets==='side'){const sl=path(e=>S2(s*lerp(.95,1.2,e),lerp(wbT-.004,wbT-.07*h,e),.0025),0,1,12);seam(sl,dk);stitches(sl.map(p=>p.clone().add(V3(0,0,0)).multiplyScalar(1.004)),thc)}}
+  if(jeans){const coin=(u,v)=>{const y=wbT-.008-.035*(1-v),a=aF(y);return S2(-.55+(u-.5)*.05/a,y,.0038)};root.add(patch(coin,4,4,fabMat(f),tileM(f)));stitches(path(u=>coin(u,.85),0,1,8),thc)}
+  // back: yoke + pockets
+  if(jeans){seam(path(e=>{const t=Math.PI+lerp(-1.25,1.25,e),y=wbT-.025*h-.02*h*(1-Math.abs(e-.5)*2);return S2(t,y,.0018)},0,1,50),dk);stitches(path(e=>{const t=Math.PI+lerp(-1.25,1.25,e),y=wbT-.025*h-.02*h*(1-Math.abs(e-.5)*2)-.006;return S2(t,y,.0022)},0,1,50),thc)}
+  if(jeans||sp.pockets==='patch'){for(const s of[-1,1]){const tc=Math.PI+s*.42,yc=L.hip-.004*h,w=.13,hh=.14,fn=(u,v)=>{const y=yc-hh/2+v*hh+(1-v)*-.016*(1-Math.abs(u-.5)*2),a=aF(y);return S2(tc+(u-.5)*w/a*(1-.12*(1-v)),y,.0035)};
+    root.add(patch(fn,10,10,fabMat(f),tileM(f)));const o=[];for(let i=0;i<=12;i++)o.push(fn(.05,1-i/12));for(let i=0;i<=12;i++)o.push(fn(.05+.9*i/12,.05));for(let i=0;i<=12;i++)o.push(fn(.95,i/12));stitches(o.map(p=>p.add(V3(0,0,0))),thc);stitches(path(u=>fn(u,.9),0,1,14),thc);
+    if(jeans){stitches(path(u=>fn(u,.55-.18*Math.sin(u*Math.PI)),0,1,24),thc);stitches(path(u=>fn(u,.5-.18*Math.sin(u*Math.PI)),0,1,24),thc)}}}
+  else if(sp.pockets==='side'){for(const s of[-1,1]){const tc=Math.PI+s*.45,y=L.hip+.01*h;seam(path(u=>S2(tc+(u-.5)*.11/aF(y),y,.002),0,1,10),'#1a1a1a',root,.0016);button(S2(tc,y-.012,.004),tc,darkHex(f.base,.6),root,.0045)}}
+  {const st=sw(sp);if(st&&st.where==='pant-sides'){const n=st.count,m=hmat(st.color,.75);for(const s of[-1,1])for(let k=0;k<n;k++){const off=(k-(n-1)/2)*.014;const lg=patch((u,v)=>{const y=lerp(hem+.02,LC,v),r=rF(y);return LP(s,s*Math.PI/2+(off+(u-.5)*.009)/r,y,.0019)},2,40,m);lg.userData.nr=1;root.add(lg);
+    const tp=patch((u,v)=>{const y=lerp(LC,wbT,v),a=aF(y);return S2(s*Math.PI/2+(off+(u-.5)*.009)/a,y,.0019)},2,12,m);tp.userData.nr=1;root.add(tp)}}}
+  {const PB={'hip-back-left':[Math.PI-.42,L.hip+.01*h],'hip-back-right':[Math.PI+.42,L.hip+.01*h],'waistband-back':[Math.PI,(wbT+top)/2]};
+   for(const dl of decalsAt(sp,Object.keys(PB))){const[tc,yc]=PB[dl.pos],wd=dl.w/100,hd=wd*(dl.ar||.5),wbk=dl.pos==='waistband-back';const me=decal(dl,(u,v)=>{const y=yc+(v-.5)*hd,a=wbk?aF(y)*1.014+.0015:aF(y);return S2(tc+(u-.5)*wd/(a*.88),y,wbk?.004:.0042)});if(me)root.add(me)}
+   for(const dl of decalsAt(sp,['thigh-left','thigh-right'])){const s=dl.pos==='thigh-left'?1:-1,yc=LC-.06*h,wd=dl.w/100,hd=wd*(dl.ar||.5);const me=decal(dl,(u,v)=>{const y=yc+(v-.5)*hd;return LP(s,s*.35+(u-.5)*wd/rF(y),y,.0024)});if(me)root.add(me)}}
+  // leg seams and hems
+  for(const s of[-1,1]){seam(path(y=>LP(s,s*Math.PI/2,y,.0006),hem+.004,LC-.004*h,40),dk);if(jeans)stitches(path(y=>LP(s,s*Math.PI/2+s*.06,y,.0016),hem+.03,L.hip,40),thc);seam(path(y=>LP(s,-s*Math.PI/2,y,.0006),hem+.004,LC-.012*h,40),dk);
+   rim(path(t=>LP(s,t,hem,.0004),-Math.PI,Math.PI,90),f,root,.0024,false);stitches(path(t=>LP(s,t,hem+.018,.0018),-Math.PI,Math.PI,100),thc)}}
+ function shoePiece(g0){const g=fillG({...g0},b),sp=g.spec,d=g.foot-b.foot,k=d<0?0:d<.5?1:d<1.8?2:d<2.8?3:4,len=Math.max(cm(g.foot),ftL)+.014,st=sp.shoe,fs=len/.28;
+  const upM=heat?hmat(ZC[k],.6):fabMat(sp.fabric),soleHex=st==='sneaker'?(sp.trim||'#efeae0'):'#2a221c',soleM=new THREE.MeshPhysicalMaterial({color:C3(soleHex),roughness:.75,envMapIntensity:.6}),thc=st==='sneaker'?darkHex(sp.fabric.base,.8):'#d8cdb8';
+  const wf=t=>{t=clamp(t,0,1);let w=t<.4?lerp(.031,.03,t/.4):t<.72?lerp(.03,.047,(t-.4)/.32):.047*Math.sqrt(Math.max(0,1-((t-.72)/.29)**2));if(st==='heel'&&t>.7)w*=lerp(1,.55,(t-.7)/.3);return Math.max(.004,w*fs)};
+  const soleH=(st==='sneaker'?.022:st==='boot'?.016:.008)*fs,heelUp=st==='heel'?.075*fs:st==='boot'?.012*fs:0;
+  const Hs=t=>{const tp={sneaker:[.062,.078,.038],boot:[.07,.08,.04],loafer:[.045,.055,.032],heel:[.04,.036,.022]}[st]||[.06,.07,.035];return fs*(t<.45?lerp(tp[0],tp[1],t/.45):t<.9?lerp(tp[1],tp[2],(t-.45)/.45):lerp(tp[2],.012,(t-.9)/.1))};
+  const open={sneaker:.36,boot:.3,loafer:.52,heel:.6}[st]||.36;
+  for(const s of[-1,1]){const G=new THREE.Group(),z0=ftL*.26-ftL/2-.008;G.position.set(s*legX,0,z0);root.add(G);
+   if(st==='heel'){G.rotation.x=Math.atan2(heelUp,len*.75)*.9;G.position.y=heelUp*.92}
+   // sole: footprint extruded, with rounded edge
+   const sh=new THREE.Shape();const n=40;for(let i=0;i<=n;i++){const t=i/n;sh[i?'lineTo':'moveTo'](wf(t)*1.04,-t*len)}for(let i=n;i>=0;i--){const t=i/n;sh.lineTo(-wf(t)*1.04,-t*len)}
+   const sg=new THREE.ExtrudeGeometry(sh,{depth:soleH,bevelEnabled:true,bevelThickness:.002,bevelSize:.002,bevelSegments:3,steps:1});sg.rotateX(-Math.PI/2);const so=new THREE.Mesh(sg,soleM);so.position.y=.002;G.add(so);
+   if(st==='sneaker'){const strip=path(t=>{const tt=t<.5?t*2:2-t*2,sd=t<.5?1:-1;return V3(sd*(wf(tt)*1.04+.0025),soleH*.55,tt*len)},0,1,120);seam(strip,darkHex(soleHex,.8),G,.0012)}
+   if(st==='heel'){const hl=new THREE.Mesh(new THREE.CylinderGeometry(.006*fs,.004,heelUp*1.05,16),soleM);hl.position.set(0,-heelUp*.5,len*.09);G.add(hl)}
+   if(st==='sandal'){for(const t of[.3,.62]){const tor=new THREE.Mesh(new THREE.TorusGeometry(wf(t)*1.02,.004,8,32,Math.PI),upM);tor.position.set(0,soleH+.002,t*len);G.add(tor)}continue}
+   // upper: lofted cross-sections from heel to toe, open at the ankle
+   const NU=60,NV=28,pos=[],uvs=[],idx=[],keep=[];const T=tileM(sp.fabric);
+   for(let i=0;i<=NU;i++){const t=i/NU;for(let j=0;j<=NV;j++){const ph=j/NV*Math.PI,w=wf(t)*1.02,hh=Hs(t),y=soleH+.002+hh*Math.pow(Math.sin(ph),.75),x=w*Math.cos(ph)*(1-.08*Math.sin(ph));pos.push(x,y,t*len);uvs.push(j/NV*(Math.PI*w)/T,t*len/T)}}
+   for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const t=(i+.5)/NU,ph=(j+.5)/NV;if(t<open&&ph>.28&&ph<.72)continue;if(t<open*.9&&(ph>.22&&ph<.78)&&t<open*.5)continue;const a=i*(NV+1)+j,b2=a+1,c=a+NV+1,dd=c+1;idx.push(a,b2,c,b2,dd,c)}
+   const ug=new THREE.BufferGeometry();ug.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));ug.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));ug.setIndex(idx);ug.computeVertexNormals();G.add(new THREE.Mesh(ug,upM));
+   const UP=(t,ph,off=.0012)=>{const w=wf(t)*1.02+off,hh=Hs(t)+off;return V3(w*Math.cos(ph)*(1-.08*Math.sin(ph)),soleH+.002+hh*Math.pow(Math.sin(ph),.75),t*len)};
+   if(heat)continue;
+   // collar padding around the opening
+   const op=[];for(let i=0;i<=30;i++){const a=i/30;op.push(UP(open*a,.28,.002))}for(let i=0;i<=16;i++)op.push(UP(open,lerp(.28,.72,i/16)*Math.PI/Math.PI*1,.002));const op2=[];for(let i=0;i<=30;i++)op2.push(UP(open*(1-i/30),.72*Math.PI,.002));
+   const collarPts=[...path(a=>UP(open*a,.28*Math.PI,.002),0,1,24),...path(p=>UP(open,p,.003),.28*Math.PI,.72*Math.PI,14),...path(a=>UP(open*(1-a),.72*Math.PI,.002),0,1,24)];rim(collarPts,sp.fabric,G,.005);
+   for(const dl of decalsAt(sp,['shoe-side','shoe-tongue','shoe-heel'])){const wd=dl.w/100,hd=wd*(dl.ar||.5);let me;
+    if(dl.pos==='shoe-side'){const ph=s>0?.12*Math.PI:.88*Math.PI,tl=wd/len;me=decal(dl,(u,v)=>UP(clamp(.5+(s>0?-1:1)*(u-.5)*tl,0,1),ph+(s>0?1:-1)*(v-.5)*hd/(Hs(.5)+wf(.5))*1.6,.0024))}
+    else if(dl.pos==='shoe-tongue'){me=decal(dl,(u,v)=>UP(lerp(open-.01,open+.05,1-v),lerp(.58,.42,u)*Math.PI,.009))}
+    else{me=decal(dl,(u,v)=>V3(-(u-.5)*wd,soleH+.012+v*hd,-.0045))}if(me)G.add(me)}
+   // toe cap and heel counter seams + stitching
+   if(st!=='heel'){const tc=path(p=>UP(.8,p,.0012),.08*Math.PI,.92*Math.PI,30);seam(tc,darkHex(sp.fabric.base),G);stitches(path(p=>UP(.785,p,.0018),.1*Math.PI,.9*Math.PI,30),thc,G);
+    const hc=path(t=>UP(t,.18*Math.PI,.0012),0,open*.85,16);seam(hc,darkHex(sp.fabric.base),G);seam(path(t=>UP(t,.82*Math.PI,.0012),0,open*.85,16),darkHex(sp.fabric.base),G)}
+   // laces and eyelets (sneaker, boot) or apron + strap (loafer)
+   if(st==='sneaker'||st==='boot'){const lm=new THREE.MeshStandardMaterial({color:C3(st==='boot'?'#6b4a2e':(sp.trim||'#f4f2ec')),roughness:.8}),tongue=(u,v)=>UP(lerp(open-.04,.66,v),lerp(.36,.64,u)*Math.PI,.0005);G.add(patch(tongue,6,10,fabMat(sp.fabric),T));
+    const ne=st==='boot'?6:5;for(let i=0;i<ne;i++){const t=lerp(open+.02,.62,i/(ne-1)),L1=UP(t,.33*Math.PI,.003),R1=UP(t,.67*Math.PI,.003);for(const p of[L1,R1]){const ey=new THREE.Mesh(new THREE.TorusGeometry(.0028,.0009,6,14),metal);ey.position.copy(p);ey.lookAt(p.clone().add(V3(0,1,0)));G.add(ey)}
+     if(i<ne-1){const t2=lerp(open+.02,.62,(i+1)/(ne-1));for(const[a,b3]of[[L1,UP(t2,.67*Math.PI,.003)],[R1,UP(t2,.33*Math.PI,.003)]]){const mid=a.clone().add(b3).multiplyScalar(.5);mid.y+=.004;G.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a,mid,b3]),10,.0016,6),lm))}}}
+    const bow=UP(open+.03,.5*Math.PI,.008);for(const s2 of[-1,1]){G.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([bow,bow.clone().add(V3(s2*.012,.006,-.006)),bow.clone().add(V3(s2*.016,-.004,-.012))]),10,.0016,6),lm))}}
+   if(st==='loafer'){stitches(path(p=>UP(.62+.22*Math.sin(p),p,.0018),.18*Math.PI,.82*Math.PI,40),thc,G);const strap=(u,v)=>UP(lerp(open+.01,open+.06,v),lerp(.25,.75,u)*Math.PI,.0025);G.add(patch(strap,10,3,fabMat(sp.fabric),T))}
+   if(st==='boot'){const bp=[];for(let i=0;i<=12;i++){const y=lerp(soleH+Hs(open*.5)*.8,.15*h,i/12);bp.push([Math.max(gi(LU,y,h),gi(LB,y,h))*1.22+.005,y])}const shm=glathe(bp,{mat:upM,tile:T,zs:1,seg:48});shm.position.set(0,0,-z0+0);G.add(shm);rim(path(t=>V3(Math.sin(t)*(bp[12][0]+.001),bp[12][1],Math.cos(t)*(bp[12][0]+.001)-z0),0,Math.PI*2,40),sp.fabric,G,.004,true)}}
+  if(st!=='sandal')for(const ft of feet)ft.visible=false}
+ const o=outfit();
+ const mark=(n0,top,bot,amt)=>{if(heat||amt<=0)return;for(let i=n0;i<root.children.length;i++)root.children[i].traverse(m=>{if(m.isMesh)m.material=Array.isArray(m.material)?m.material.map(q=>swingPatch(q,top,bot,amt)):swingPatch(m.material,top,bot,amt)})};
+ let n0=root.children.length;if(o.bottom){bottomPiece(o.bottom);if(o.bottom.cat==='skirt')mark(n0,L.hip,L.hip-.5*h,1)}
+ n0=root.children.length;if(o.dress){topPiece(o.dress,2);mark(n0,L.waist,L.waist-.6*h,1)}else if(o.top)topPiece(o.top,2);
+ n0=root.children.length;if(o.outer){topPiece(o.outer,3);const gl=fillG({...o.outer},b);if(hemAt(gl.length,L)<L.crotch)mark(n0,L.hip,L.hip-.55*h,.75)}
+ if(o.shoes)shoePiece(o.shoes);
+ if(V.tape){const pk=o.outer?'outer':o.top?'top':null,pw=pk&&prefFor(pk);if(pw){const y=lineY(pw,L),a=gi(TU,y,h)+.012,n=48,im=new THREE.InstancedMesh(box,new THREE.MeshBasicMaterial({color:'#d1242f'}),n),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),X=V3(1,0,0);for(let i=0;i<n;i++){const t=(i+.25)/n*Math.PI*2,p2=V3(Math.sin(t)*a,y,Math.cos(t)*a*.75),tg=V3(Math.cos(t),0,-Math.sin(t)*.75).normalize();q.setFromUnitVectors(X,tg);m4.compose(p2,q,V3(.018,.004,.004));im.setMatrixAt(i,m4)}root.add(im)}}
+ if(V.tape){const tm=new THREE.MeshBasicMaterial({color:'#f2c230'});for(const y of[L.chest,L.waist,L.hip]){const a=gi(TU,y,h)+.008,pts=[];for(let i=0;i<64;i++){const t=i/64*Math.PI*2;pts.push(new THREE.Vector3(Math.sin(t)*a,y,Math.cos(t)*a*.75))}
+  root.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,true),96,.0035,6,true),tm))}}
+ root.traverse(m=>{if(m.isMesh){m.castShadow=!m.userData.ns;m.receiveShadow=!m.isInstancedMesh&&!m.userData.nr}});
+ R3.sh.scale.set(.75*h,.75*h,1);$('#legend').hidden=!heat}
+
+
+/* ---------- UI: stage ---------- */
+function syncAng(){const e=Math.round(V.el);$('#elv').value=e;$('#elvv').textContent='↕ '+e+'°';$('#vcur').style.top=((85-e)/170*100)+'%';const a=Math.round(V.angle)%360;$('#ang').value=a;$('#angv').textContent=a+'°';$('#cur').style.left=(a/360*100)+'%'}
+$('#ang').addEventListener('input',e=>{V.angle=+e.target.value;V.spin=false;$('#spinB').setAttribute('aria-pressed','false');syncAng()});
+$('#elv').addEventListener('input',e=>{V.el=+e.target.value;syncAng()});
+$$('[data-e]').forEach(bt=>bt.addEventListener('click',()=>{V.el=+bt.dataset.e;syncAng()}));
+$$('[data-a]').forEach(bt=>bt.addEventListener('click',()=>{V.angle=+bt.dataset.a;V.spin=false;$('#spinB').setAttribute('aria-pressed','false');syncAng()}));
+$('#spinB').addEventListener('click',e=>{V.spin=!V.spin;e.currentTarget.setAttribute('aria-pressed',V.spin)});
+$('#heatB').addEventListener('click',e=>{V.heat=!V.heat;e.currentTarget.setAttribute('aria-pressed',V.heat);build()});
+$('#tapeB').addEventListener('click',e=>{V.tape=!V.tape;e.currentTarget.setAttribute('aria-pressed',V.tape);build()});
+$('#zoomSeg').addEventListener('click',e=>{const zz=e.target.closest('[data-zz]');if(zz){R3.zf=clamp((R3.zf||1)*+zz.dataset.zz,.35,1.8);return}const z=e.target.closest('[data-z]');if(!z)return;V.zoom=z.dataset.z;R3.zf=1;$$('#zoomSeg [data-z]').forEach(x=>x.classList.toggle('on',x===z))});
+function renderChip(){const r=P.sizes[P.sel];$('#chip').innerHTML=r?`<div class="pill">${P.on?'Trying on':'Not wearing'} <b>${esc(P.name||'Product')}</b> · ${esc(r.s)}<button class="btn sm" id="chipT">${P.on?'Take off':'Put on'}</button></div>`:'';
+ $('#chipT')?.addEventListener('click',()=>{P.on=!P.on;refresh(1)})}
+$('.steps').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(!t)return;V.tab=t.dataset.t;$$('.steps button').forEach(x=>x.setAttribute('aria-selected',x===t));['body','product','closet'].forEach(k=>$('#t-'+k).hidden=k!==V.tab)});
+
+/* ---------- UI: body ---------- */
+function renderBody(){const I=imp(),b=B(),ft=Math.floor(S.h/2.54/12),inch=Math.round(S.h/2.54-ft*12);
+ $('#bodyForm').innerHTML=`<div class="seg" id="unitSeg" style="margin-bottom:14px"><button data-u="imp" class="${I?'on':''}">ft · in · lb</button><button data-u="met" class="${I?'':'on'}">cm · kg</button></div>
+ <div class="grid2">${I?`<label class="fld"><span>Height</span><div class="pair"><input id="hft" type="number" inputmode="numeric" value="${ft}"><em>ft</em><input id="hin" type="number" inputmode="numeric" value="${inch}"><em>in</em></div></label>`:`<label class="fld"><span>Height</span><div class="pair"><input id="hcm" type="number" inputmode="decimal" value="${Math.round(S.h)}"><em>cm</em></div></label>`}
+ <label class="fld"><span>Weight</span><div class="pair"><input id="wt" type="number" inputmode="decimal" value="${I?Math.round(S.w*2.2046):Math.round(S.w)}"><em>${I?'lb':'kg'}</em></div></label></div>
+ <h3>Tape-measure details <small>optional; blank fields show our estimate</small></h3>
+ <div class="grid3">${Object.keys(BL).map(k=>`<label class="fld"><span>${BL[k]}</span><div class="pair"><input data-m="${k}" type="number" inputmode="decimal" step="0.1" value="${S[k]?dv(S[k]):''}" placeholder="${dv(b.est[k])}"><em>${un()}</em></div></label>`).join('')}</div>`;
+ {const lp=S.lenPref||{},opts=w=>`<option value="">No preference</option>${Object.keys(LINES).map(k=>`<option value="${k}" ${w===k?'selected':''}>${LINES[k]}</option>`).join('')}`,tip=k=>lp[k]?`Look for a length of about <b>${dv(lenForLine(lp[k],b))} ${un()}</b> from the top of the shoulder (the "back length" or "body length" on size charts).`:'';
+  $('#bodyForm').insertAdjacentHTML('beforeend',`<h3>Your proportions <small>where you like things to end</small></h3><div class="grid2"><label class="fld"><span>Jackets and coats</span><select data-lp="outer">${opts(lp.outer)}</select><small class="note" style="font-weight:400">${tip('outer')}</small></label><label class="fld"><span>Tops and shirts</span><select data-lp="top">${opts(lp.top)}</select><small class="note" style="font-weight:400">${tip('top')}</small></label></div>
+  <p class="note" style="margin:6px 0 0">Size picks favour these lengths, the report says how far each piece lands from your line, and Tape lines marks it on the model.</p>`)}
+ $('#bodyForm').insertAdjacentHTML('beforeend',`<h3>Hair</h3><div class="seg" id="hairSeg">${['none','buzz','short','curly','bun','long'].map(k=>`<button data-hair="${k}" class="${(S.hair||'short')===k?'on':''}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>
+ <div class="sw" style="margin-top:10px">${['#111111','#2b1d14','#5a3a22','#8a5a32','#c9a26b','#a7a7a7','#8e2f1f'].map(c=>`<button data-hc="${c}" class="${c===S.hairColor?'on':''}" style="background:${c}" aria-label="Hair colour ${c}"></button>`).join('')}</div>`);
+ $$('#fitSeg button').forEach(x=>x.classList.toggle('on',x.dataset.f===S.fit));
+ $('#skinSw').innerHTML=SKINS.map(c=>`<button data-c="${c}" class="${c===S.skin?'on':''}" style="background:${c}" aria-label="Skin tone ${c}"></button>`).join('')}
+$('#bodyForm').addEventListener('click',e=>{const hr=e.target.closest('[data-hair]'),hc=e.target.closest('[data-hc]');if(hr||hc){if(hr)S.hair=hr.dataset.hair;if(hc)S.hairColor=hc.dataset.hc;renderBody();refresh();return}const u=e.target.closest('[data-u]');if(!u)return;S.units=u.dataset.u;renderBody();renderProduct();renderCloset();save()});
+$('#bodyForm').addEventListener('change',e=>{const t=e.target;if(t.dataset.lp){S.lenPref={...(S.lenPref||{}),[t.dataset.lp]:t.value||null};renderBody();renderProduct();refresh(1)}});
+$('#bodyForm').addEventListener('input',e=>{const t=e.target,v=parseFloat(t.value);
+ if(t.id==='hft'||t.id==='hin'){const f=parseFloat($('#hft').value)||0,i=parseFloat($('#hin').value)||0,cm=(f*12+i)*2.54;if(cm>120&&cm<230)S.h=cm}
+ else if(t.id==='hcm'){if(v>120&&v<230)S.h=v}
+ else if(t.id==='wt'){const kg=imp()?v/2.2046:v;if(kg>30&&kg<250)S.w=kg}
+ else if(t.dataset.m){const k=t.dataset.m;S[k]=isFinite(v)&&v>0?(imp()?v*2.54:v):null}
+ const b=B();$$('[data-m]').forEach(i=>i.placeholder=dv(b.est[i.dataset.m]));refresh()});
+$('#fitSeg').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(!f)return;S.fit=f.dataset.f;$$('#fitSeg button').forEach(x=>x.classList.toggle('on',x===f));refresh()});
+$('#skinSw').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c)return;S.skin=c.dataset.c;renderBody();refresh()});
+$('#phIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const im=await loadImg(f);const u=thumb(im,600);$('#refImg').src=u;$('#ref').hidden=false;const t=$('#phThumb');t.src=u;t.hidden=false});
+$('#refX').addEventListener('click',()=>$('#ref').hidden=true);
+
+/* ---------- images ---------- */
+function loadImg(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(f)})}
+function thumb(im,max=240){const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)}
+function domColor(im){const c=document.createElement('canvas');c.width=c.height=48;const x=c.getContext('2d'),s=Math.min(im.width,im.height)*.6;x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,48,48);
+ const d=x.getImageData(0,0,48,48).data;let r=0,g=0,bb=0,n=0,R=0,G=0,BB=0,M=0;
+ for(let i=0;i<d.length;i+=4){const a=d[i],b2=d[i+1],c2=d[i+2];R+=a;G+=b2;BB+=c2;M++;const mx=Math.max(a,b2,c2),mn=Math.min(a,b2,c2);if(mx>232&&mx-mn<20)continue;r+=a;g+=b2;bb+=c2;n++}
+ if(n<M*.08){r=R;g=G;bb=BB;n=M}const hx=v=>Math.round(v/n).toString(16).padStart(2,'0');return'#'+hx(r)+hx(g)+hx(bb)}
+function b64Blob(u){const[m,d]=u.split(',');const bin=atob(d),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:m.slice(5).split(';')[0]})}
+// a flat swatch of the generated fabric, used for thumbnails
+const SWC={};function swatch(cat,sp){const key=cat+JSON.stringify(sp.fabric)+sp.graphic?.text;if(SWC[key])return SWC[key];const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d');x.fillStyle='#efede8';x.fillRect(0,0,160,160);
+ const sh={top:[[52,30],[30,40],[16,72],[38,80],[44,64],[46,132],[114,132],[116,64],[122,80],[144,72],[130,40],[108,30],[96,40],[64,40]],outer:[[52,22],[28,34],[14,122],[38,126],[44,70],[44,142],[116,142],[116,70],[122,126],[146,122],[132,34],[108,22],[80,62]],
+  bottom:[[50,20],[110,20],[120,142],[90,142],[80,62],[70,142],[40,142]],shorts:[[46,40],[114,40],[124,112],[88,116],[80,76],[72,116],[36,112]],skirt:[[56,30],[104,30],[130,130],[30,130]],
+  dress:[[60,16],[100,16],[98,52],[110,70],[134,146],[26,146],[50,70],[62,52]],shoes:[[20,100],[68,80],[92,92],[134,102],[142,120],[20,120]]}[cat];
+ let fill=sp.fabric.base;if(window.THREE){try{const t=fabTex(sp.fabric);fill=x.createPattern(t.map.image,'repeat')}catch(e){}}
+ x.fillStyle=fill;x.strokeStyle='rgba(0,0,0,.28)';x.lineWidth=2;x.beginPath();sh.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.save();x.clip();x.setTransform(.45,0,0,.45,0,0);x.fillRect(0,0,360,360);x.restore();x.stroke();return SWC[key]=c.toDataURL('image/png')}
+
+/* ---------- Claude reader ---------- */
+let SMp=null;const getSM=()=>SMp||(SMp=window.claude&&window.claude.use?window.claude.use('sample').catch(()=>null):Promise.resolve(null));
+const SPEC_SCHEMA=`"style":{"fit":"slim"|"regular"|"relaxed"|"oversized","length":"cropped"|"waist"|"hip"|"thigh"|"knee"|"midi"|"ankle",
+ "neckline":"crew"|"v"|"scoop"|"square"|"boat"|"mock"|"turtle"|"collar"|"hood","collar":"none"|"shirt"|"polo"|"lapel"|"mandarin",
+ "closure":"none"|"buttons"|"zip"|"open"|"wrap","buttons":number,"sleeve":"none"|"cap"|"short"|"elbow"|"three"|"long","sleeve_fit":"fitted"|"regular"|"wide"|"puff","cuff":"none"|"shirt"|"ribbed",
+ "hem":"straight"|"curved"|"ribbed"|"flared","pockets":"none"|"chest"|"patch"|"side"|"jeans",
+ "rise":"high"|"mid"|"low","leg":"skinny"|"slim"|"straight"|"tapered"|"relaxed"|"bootcut"|"wide"|"baggy"|"balloon"|"flare","waistband":"plain"|"elastic"|"belt","skirt":"pencil"|"a-line"|"pleated"|"flared",
+ "shoe":"sneaker"|"boot"|"loafer"|"heel"|"sandal",
+ "fabric":{"pattern":"solid"|"heather"|"stripe-h"|"stripe-v"|"plaid"|"gingham"|"dots"|"floral"|"camo"|"denim"|"knit","base":"#rrggbb","secondary":"#rrggbb","accent":"#rrggbb","scale":"fine"|"medium"|"bold","texture":"smooth"|"jersey"|"twill"|"ribbed"|"cable"|"fuzzy"|"corduroy"|"canvas"|"waffle"|"satin"|"leather","sheen":"matte"|"satin"|"leather","name":string},
+ "trim":"#rrggbb","rib_color":"#rrggbb"|null,"stripes":{"where":"none"|"sleeves"|"pant-sides"|"chest","count":number,"color":"#rrggbb"},"graphic":null|{"kind":"text"|"logo"|"art","text":string,"colors":["#rrggbb"],"position":"chest-left"|"chest-center"|"full-front","size":"small"|"medium"|"large"}}`;
+const VIS_SCHEMA=`"logos":[{"image":number,"box":[x,y,w,h],"position":"chest-left"|"chest-right"|"chest-center"|"full-front"|"back-center"|"back-neck"|"hem-left"|"hem-right"|"sleeve-left"|"sleeve-right"|"hip-back-left"|"hip-back-right"|"waistband-back"|"thigh-left"|"thigh-right"|"shoe-side"|"shoe-tongue"|"shoe-heel","width_cm":number,"keep_background":boolean}],
+"fabric_photo":null|{"image":number,"box":[x,y,w,h],"width_cm":number}`;
+const VIS_RULES=`"logos" lists every logo, brand mark, printed graphic, embroidered badge, patch or visible label on the garment (at most 4, most prominent first). "image" is the index of the image it is clearest in; "box" bounds that one mark tightly, as fractions 0 to 1 of that image's width and height from its top-left corner; pick a front-on view where the mark is not cut off or folded. "position" is where it sits on the garment, with left and right meaning the wearer's own left and right. "width_cm" is its real width on the garment (a chest logo is often 6 to 9 cm, a full front print 20 to 30 cm). "keep_background" is true only when the mark sits on its own patch or label whose background should stay. "fabric_photo" is only for printed or patterned fabric (florals, camo, plaids, all-over prints): a flat, evenly lit square of the fabric with no folds, logos or edges, and "width_cm" its real width; null for plain or simple striped fabric. "stripes" are contrast stripes or tape running down the sleeves or the sides of pants, or bands across the chest; where "none" when there are none. "rib_color" is a contrasting colour of ribbed cuffs, hem or collar, otherwise null.`;
+const SPEC_RULES=`Look closely at the garment in the photos and describe it as parts so the app can BUILD it in 3D: neckline, collar, closure, sleeves and their shape, cuffs, hem, pockets, rise and leg shape, colours and the fabric pattern. Sample colours from the garment itself, not the background or the model's skin. For stripes, "base" is the background colour and "secondary" the stripe colour; "stripe-h" are horizontal stripes. For plaid, gingham, floral and camo give the three main colours as base, secondary and accent. "scale" is how big the pattern repeats look on the body. "texture" is the cloth surface: "jersey" for T-shirt knit, "twill" for chinos and oxford cloth, "fuzzy" for wool, fleece and mohair, "canvas" for heavy cotton, "satin" for silky fabrics. "trim" is the colour of buttons, zip, sole or contrast stitching. "graphic" is a print or logo on the front; null when there is none; "text" is the readable words, at most 24 characters. Leg shapes: "balloon" (also called barrel or bubble) is wide and rounded through the thigh and knee and tapers to a narrower ankle; "baggy" is very loose all the way down, usually with a low crotch and extra length that piles at the shoe; "wide" is wide and straight from hip to hem; "relaxed" is a little looser than straight; "bootcut" is slim at the knee with a slight flare. Look at the product photos rather than the name alone. Fields that do not apply to this kind of garment: give the closest plain value.`;
+async function askClaude(prompt,shots){const sm=await getSM();if(!sm)throw{code:'unavailable'};let imgs;
+ if(shots.length){const lim=await sm.limits().catch(()=>null);if(!lim||!lim.images)throw{code:'images_unavailable'};imgs=shots.slice(0,lim.images.maxCount||4).map(b64Blob)}
+ return sm.json(prompt,imgs?{images:imgs}:{})}
+const ERRTXT={unavailable:'Claude reading only works when this page is open in Claude. Fill in the details below by hand.',images_unavailable:'This view cannot send images to Claude. Reload the page and allow images when asked.',
+ not_granted:'Claude reading was not allowed. Reload and choose Allow to use it.',rate_limited:'You have hit a usage limit for now. Try again later.',image_rejected:'One of the screenshots could not be read. Try a PNG or JPG under 20 MB.',
+ invalid_json:'Claude answered in the wrong format. Press Read again.',refused:'Claude declined to read these images.',session_expired:'Sign in to Claude again, then retry.',sampling_disabled:'Claude is not available on this account here.'};
+let readState={busy:false,msg:'',bad:false};
+async function applyVisuals(r,srcs,spec){const dec=[];for(const lg of(Array.isArray(r.logos)?r.logos:[]).slice(0,4)){const ix=Number.isInteger(lg.image)&&srcs[lg.image]?lg.image:0;if(!srcs[ix]||!okBox(lg.box))continue;
+  try{const c=await cropDecal(srcs[ix],lg.box,!!lg.keep_background);dec.push({img:c.url,ar:c.ar,pos:OPT.decalPos.includes(lg.position)?lg.position:'chest-center',w:clamp(+lg.width_cm||8,1.5,40)})}catch(e){}}
+ spec.decals=dec;const fp=r.fabric_photo;spec.fabric.photo=null;if(fp&&okBox(fp.box)){const ix=Number.isInteger(fp.image)&&srcs[fp.image]?fp.image:0;try{const c=await cropTo(srcs[ix],fp.box,512);spec.fabric.photo=c.toDataURL('image/jpeg',.88);spec.fabric.photoW=clamp(+fp.width_cm||12,3,60);spec.fabric.usePhoto=true}catch(e){}}
+ if(dec.length)spec.graphic=null}
+function storePrompt(url,text,n){return`You are the product reader for a 3D virtual fitting room. A shopper gave you one clothing product.
+Product link (you cannot open it; it is only a hint for brand and name): ${url||'none'}
+Pasted size-chart text (may be empty): """${(text||'').slice(0,6000)}"""
+${n} image(s) are attached in order (index from 0): screenshots of the product page, product photos and/or the size chart.
+${SPEC_RULES}
+${VIS_RULES}
+Return ONLY one JSON object:
+{"name":string,"category":"top"|"outer"|"bottom"|"shorts"|"skirt"|"dress"|"shoes","summary":string (one sentence on how it looks),"fit_notes":string (short; what the page says about fit),"photo_index":number|null (the image that best shows the garment),
+${SPEC_SCHEMA},
+${VIS_SCHEMA},
+"chart":{"units":"in"|"cm","type":"garment"|"body","flat":boolean,"sizes":[{"s":string,"chest":number|string|null,"waist":number|string|null,"hips":number|string|null,"thigh":number|string|null,"knee":number|string|null,"opening":number|string|null,"length":number|null,"inseam":number|null,"foot":number|null}]}}
+Size-chart rules: copy the numbers exactly; null for anything missing; when the chart gives a range write it as a string like "38-40" instead of one number; use one unit consistently. "type" is "body" when the chart lists the body measurements each size fits (most brand size guides, including outdoor and sportswear brands, and any chart that gives ranges) and "garment" only when the page says the numbers are measurements of the item itself (for example "garment measurements", "pit to pit", "measured flat", "product measurements"). If unsure, choose "body". Never put sleeve length into "length". For pants, "thigh", "knee" and "opening" (leg opening or hem) are the garment's own leg measurements when the chart lists them. "flat" is true when chest or waist are half measurements (pit to pit, laid flat). Bust counts as chest. "length" for tops, jackets and dresses runs from the high shoulder point to the hem, for skirts from waist to hem. For shoes put foot length in cm in "foot". If there is no size chart, return an empty sizes list.`}
+function parseChart(ch){if(!ch||!Array.isArray(ch.sizes)||!ch.sizes.length)return null;const o={units:ch.units==='in'?'in':'cm',type:ch.type==='body'?'body':'garment',flat:!!ch.flat,
+ sizes:ch.sizes.slice(0,14).map(z=>{const o2={s:String(z.s??'').slice(0,14)};for(const k of['chest','waist','hips','thigh','knee','opening','length','inseam','foot']){const v=z[k];if(Array.isArray(v)&&v.length===2&&v.every(n=>+n>0))o2[k]=`${+v[0]}-${+v[1]}`;else{const q=parseR(v);if(q)o2[k]=q.lo!=null?`${q.lo}-${q.hi}`:q.v}}return o2})};return o}
+function bestIdx(cat,spec,chart,want){const b=B(),p={cat,spec,...chart};let k=0,best=1e9;chart.sizes.forEach((r,i)=>{const v=analyze(garment(r,p),b,want||defWant(cat)).score;if(v<best){best=v;k=i}});return k}
+async function readProduct(){if(!P.shots.length&&!(P.text||'').trim()){readState={busy:false,bad:true,msg:'Add a screenshot of the product first.'};renderProduct();return}
+ readState={busy:true,bad:false,msg:'Claude is looking at the photos and the size chart. This can take up to a minute.'};renderProduct();
+ const prompt=storePrompt(P.url,P.text,P.shots.length);
+ try{const r=await askClaude(prompt,P.shots.map(x=>x.src));if(!r||typeof r!=='object')throw{code:'invalid_json'};
+  if(CATS[r.category])P.cat=r.category;if(r.name)P.name=String(r.name).slice(0,80);
+  P.spec=cleanSpec(r.style,P.cat,defSpec(P.cat));await applyVisuals(r,P.shots.map(x=>x.src),P.spec);P.color=P.spec.fabric.base;
+  const ch=r.chart||{},pc=parseChart(ch);if(pc){Object.assign(P,pc);if(hasRanges(P))P.type='body';P.sel=Math.min(Math.floor((P.sizes.length-1)/2),P.sizes.length-1)}
+  const ix=Number.isInteger(r.photo_index)&&P.shots[r.photo_index]?r.photo_index:0;if(P.shots[ix])P.thumb=await mini(P.shots[ix].src);
+  P.want=null;P.desc={summary:String(r.summary||'').slice(0,240),notes:String(r.fit_notes||'').slice(0,80)};P.on=true;
+  readState={busy:false,bad:false,msg:ch.sizes?.length?`Built it from the photos with ${P.spec.decals.length} logo${P.spec.decals.length===1?'':'s'} and read ${P.sizes.length} sizes. Check them against the site.`:'Built it from the photos, but no size chart was found. Add a screenshot of the size chart and read again.'}}
+ catch(e){readState={busy:false,bad:true,msg:(ERRTXT[e&&e.code]||'Claude could not finish reading. Press Read again.')+(e&&e.code?` (${e.code})`:'')}}
+ renderProduct();refresh(1);if(!readState.bad)setTimeout(()=>$('#report')?.scrollIntoView({behavior:'smooth',block:'start'}),200)}
+function mini(src){return new Promise(res=>{const im=new Image();im.onload=()=>res(thumb(im,240));im.onerror=()=>res(null);im.src=src})}
+
+/* ---------- UI: product ---------- */
+function specEditor(spec,cat,pre){const flds=SFIELDS[cat]||[];const sel=(k,path,opts)=>{const cur=path.split('.').reduce((o,k2)=>o&&o[k2],spec);return`<label class="fld"><span>${LAB[k]||k[0].toUpperCase()+k.slice(1).replace('_',' ')}</span><select data-s="${pre}${path}">${opts.map(o=>`<option ${o===cur?'selected':''}>${o}</option>`).join('')}</select></label>`};
+ const colr=(k,label,v)=>`<label class="fld"><span>${label}</span><input type="color" data-s="${pre}${k}" value="${esc(v)}" style="width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--card)"></label>`;
+ return`<div class="grid3">${flds.map(k=>sel(k,k,OPT[k])).join('')}${spec.closure==='buttons'&&flds.includes('closure')?`<label class="fld"><span>Buttons</span><div class="pair"><input type="number" min="1" max="12" data-s="${pre}buttons" value="${spec.buttons||5}"></div></label>`:''}</div>
+ <h3>Fabric</h3><div class="grid3">${sel('pattern','fabric.pattern',OPT.pattern)}${sel('scale','fabric.scale',OPT.scale)}${sel('texture','fabric.texture',OPT.texture)}${sel('sheen','fabric.sheen',OPT.sheen)}
+ ${colr('fabric.base','Main colour',spec.fabric.base)}${colr('fabric.secondary','Second colour',spec.fabric.secondary)}${colr('fabric.accent','Accent colour',spec.fabric.accent)}${colr('trim','Buttons, zip, sole',spec.trim)}
+ ${['top','outer','dress','bottom','shorts','skirt'].includes(cat)?sel('stripes','stripes.where',OPT.stripes).replace('<span>Stripes</span>','<span>Contrast stripes</span>'):''}${spec.stripes&&spec.stripes.where!=='none'?`<label class="fld"><span>Stripe count</span><div class="pair"><input type="number" min="1" max="4" data-s="${pre}stripes.count" value="${spec.stripes.count}"></div></label>${colr('stripes.color','Stripe colour',spec.stripes.color)}`:''}
+ ${['top','outer','dress'].includes(cat)?`<label class="chk"><input type="checkbox" data-s="${pre}rib_on" ${spec.rib_color?'checked':''}>Contrast ribbing</label>${spec.rib_color?colr('rib_color','Ribbing colour',spec.rib_color):''}`:''}
+ ${spec.fabric.photo?`<label class="chk"><input type="checkbox" data-s="${pre}fabric.usePhoto" ${spec.fabric.usePhoto!==false?'checked':''}><img src="${esc(spec.fabric.photo)}" alt="" style="width:36px;height:36px;border-radius:6px;object-fit:cover">Use the print from the photo</label>`:''}
+ ${['top','outer','dress'].includes(cat)&&!(spec.decals||[]).length?`<label class="fld"><span>Front print text</span><input class="txt" data-s="${pre}graphic.text" maxlength="24" placeholder="None" value="${esc(spec.graphic?.text||'')}"></label>`:''}</div>
+ ${(spec.decals||[]).length?`<h3>Logos and prints <small>cut from your photos</small></h3><div class="shots">${spec.decals.map((d,i)=>`<div class="fld" style="width:150px"><img src="${esc(d.img)}" alt="Logo ${i+1}" style="width:150px;height:90px;object-fit:contain;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/14px 14px;border-radius:8px;border:1px solid var(--line)"><select data-dec="${i}" data-dk="pos">${OPT.decalPos.map(o=>`<option ${o===d.pos?'selected':''}>${o}</option>`).join('')}</select><div class="pair"><input type="number" min="1" max="40" step="0.5" data-dec="${i}" data-dk="w" value="${d.w}"><em>cm wide</em></div><button class="btn sm" data-dec="${i}" data-dk="del">Remove</button></div>`).join('')}</div>`:''}`}
+function setSpec(spec,path,v){if(path==='rib_on'){spec.rib_color=v?'#f4f4f0':null;return}if(path==='fabric.usePhoto'){spec.fabric.usePhoto=!!v;return}if(path==='stripes.where'||path==='stripes.color'){spec.stripes[path.slice(8)]=v;return}if(path==='stripes.count'){spec.stripes.count=clamp(parseInt(v)||1,1,4);return}
+ if(path==='graphic.text'){spec.graphic=v.trim()?{...(spec.graphic||{kind:'text',colors:[shadeHex(spec.fabric.base)],position:'chest-center',size:'medium'}),text:v.slice(0,24)}:null;return}
+ if(path==='buttons'){spec.buttons=clamp(parseInt(v)||0,0,12);return}if(path.startsWith('fabric.'))spec.fabric[path.slice(7)]=v;else spec[path]=v}
+const shadeHex=hex=>{const n=parseInt(hex.slice(1),16),l=(.3*(n>>16&255)+.59*(n>>8&255)+.11*(n&255))/255;return l>.55?'#161616':'#f4f4f4'};
+function renderProduct(){const f=CATS[P.cat].f,okUrl=/^https:\/\//i.test(P.url||'');
+ $('#prodForm').innerHTML=`<h3><span class="stepn">1</span>Product link</h3>
+ <div class="read"><input class="txt" id="pUrl" type="url" inputmode="url" placeholder="Paste the product page link" value="${esc(P.url)}" style="flex:1;min-width:220px">${okUrl?`<a class="btn" href="${esc(P.url)}" target="_blank" rel="noopener">Open page ↗</a>`:''}</div>
+ <h3><span class="stepn">2</span>Photos and size chart <small>screenshots from the product page</small></h3>
+ <div class="drop" id="drop"><div class="read"><label class="btn">Add screenshots<input type="file" id="shotIn" accept="image/png,image/jpeg,image/webp" multiple></label><span class="note">or drop them here, or paste with Ctrl/⌘+V. Add the front photo, a close-up if there is one, and the size chart.</span></div>
+ ${P.shots.length?`<div class="shots">${P.shots.map((x,i)=>`<div class="shot"><img src="${esc(x.src)}" alt="Screenshot ${i+1}" style="width:96px;height:110px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><button class="x" data-rs="${i}" aria-label="Remove screenshot">×</button></div>`).join('')}</div>`:''}
+ <textarea class="txt" id="pText" placeholder="Optional: paste the size chart or product description text">${esc(P.text||'')}</textarea></div>
+ <div class="read" style="margin-top:14px"><button class="btn ink" id="readB" ${readState.busy?'disabled':''}>${readState.busy?'Reading…':'Build it with Claude'}</button><span class="status ${readState.bad?'bad':''}" id="rStat">${esc(readState.msg)}</span></div>
+ <p class="note">Claude studies the photos and describes the piece part by part: collar, sleeves, closure, pockets, hem, fabric and colours. Drape then builds that garment in 3D at the size you pick. Browsers don't let one site load another, so screenshots stand in for the link.</p>
+ ${P.desc?`<div class="desc">${P.thumb?`<img src="${esc(P.thumb)}" alt="" style="width:110px;height:130px;object-fit:cover;border-radius:10px">`:`<img src="${swatch(P.cat,P.spec)}" alt="" style="width:110px;height:130px;border-radius:10px">`}<div><b>${esc(P.name)}</b><p>${esc(P.desc.summary)}</p><div class="chips">${[CATS[P.cat].l,P.spec.fabric.name,P.desc.notes].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}</div></div></div>`:''}
+ <h3><span class="stepn">3</span>How it's built <small>change anything Claude got wrong</small></h3>
+ <div class="grid2"><label class="fld"><span>Product name</span><input class="txt" data-p="name" value="${esc(P.name)}"></label>
+ <label class="fld"><span>Category</span><select data-p="cat">${Object.entries(CATS).map(([k,c])=>`<option value="${k}" ${k===P.cat?'selected':''}>${c.l}</option>`).join('')}</select></label></div>
+ <div style="margin-top:12px">${specEditor(P.spec,P.cat,'')}</div>
+ <h3><span class="stepn">4</span>Size chart</h3>
+ <div class="opts"><div class="seg" id="pUnits"><button data-pu="in" class="${P.units==='in'?'on':''}">Inches</button><button data-pu="cm" class="${P.units==='cm'?'on':''}">Centimetres</button></div>
+ <label class="fld" style="min-width:220px"><span>The chart lists</span><select data-p="type"><option value="garment" ${P.type==='garment'?'selected':''}>Garment measurements</option><option value="body" ${P.type==='body'?'selected':''}>Body measurements it fits</option></select></label>
+ <label class="chk"><input type="checkbox" data-p="flat" ${P.flat?'checked':''}>Measured flat (pit to pit)</label></div>
+ <div class="scroll" style="margin-top:10px"><table class="sizes"><thead><tr><th>Try</th><th>Size</th>${f.map(k=>`<th>${FL[k]}</th>`).join('')}<th></th><th></th></tr></thead><tbody>
+ ${P.sizes.map((r,i)=>`<tr class="${i===P.sel?'sel':''}"><td><input type="radio" name="sel" data-sel="${i}" ${i===P.sel?'checked':''} aria-label="Try size ${esc(r.s)}"></td><td><input type="text" data-r="${i}" data-f="s" value="${esc(r.s)}" aria-label="Size label"></td>${f.map(k=>`<td><input type="text" inputmode="decimal" data-r="${i}" data-f="${k}" value="${esc(r[k]??'')}" aria-label="${FL[k]}" placeholder="${CIRC.includes(k)?'e.g. 38-40':''}"></td>`).join('')}<td class="bd"></td><td><button class="x" data-del="${i}" aria-label="Remove size">×</button></td></tr>`).join('')}
+ </tbody></table></div><button class="btn sm" id="addSize" style="margin-top:8px">Add a size</button>
+ <div class="presets" style="margin-top:18px"><span class="note" style="align-self:center">No product handy? Load a sample:</span>${PRESETS.map((p,i)=>`<button class="btn sm" data-pre="${i}">${esc(p.name)}</button>`).join('')}</div>`;
+ renderReport()}
+async function addShots(files){for(const f of files){if(!/^image\//.test(f.type))continue;try{const im=await loadImg(f);P.shots.push({src:thumb(im,1600)})}catch(e){}}P.shots=P.shots.slice(-6);readState={busy:false,bad:false,msg:P.shots.length?'Ready. Press Build it with Claude.':''};renderProduct()}
+$('#prodForm').addEventListener('click',e=>{const t=e.target;
+ if(t.closest('#readB')){readProduct();return}
+ const dk=t.closest('[data-dk=del]');if(dk){P.spec.decals.splice(+dk.dataset.dec,1);renderProduct();refresh(1);return}
+ const rs=t.closest('[data-rs]');if(rs){P.shots.splice(+rs.dataset.rs,1);renderProduct();return}
+ const pre=t.closest('[data-pre]');if(pre){P=mkPreset(+pre.dataset.pre);readState={busy:false,msg:'',bad:false};renderProduct();refresh(1);return}
+ const pu=t.closest('[data-pu]');if(pu){P.units=pu.dataset.pu;renderProduct();refresh();return}
+ const dl=t.closest('[data-del]');if(dl){P.sizes.splice(+dl.dataset.del,1);P.sel=clamp(P.sel,0,Math.max(0,P.sizes.length-1));renderProduct();refresh(1);return}
+ if(t.id==='addSize'){const last=P.sizes[P.sizes.length-1]||{};P.sizes.push({...last,s:''});renderProduct();refresh();}});
+$('#prodForm').addEventListener('change',async e=>{const t=e.target;
+ if(t.id==='shotIn'){await addShots([...t.files]);t.value='';return}
+ if(t.id==='pUrl'){P.url=t.value.trim();renderProduct();save();return}
+ if(t.dataset.sel!=null){P.sel=+t.dataset.sel;P.on=true;$$('.sizes tbody tr').forEach((tr,i)=>tr.classList.toggle('sel',i===P.sel));refresh(1);return}
+ if(t.dataset.dec!=null){const d=P.spec.decals[+t.dataset.dec];if(t.dataset.dk==='pos')d.pos=t.value;if(t.dataset.dk==='w')d.w=clamp(+t.value||8,1,40);refresh(1);return}
+ if(t.dataset.s!=null){setSpec(P.spec,t.dataset.s,t.type==='checkbox'?t.checked:t.value);P.color=P.spec.fabric.base;P.on=true;if(t.type==='checkbox'||/closure|stripes.where/.test(t.dataset.s))renderProduct();refresh(1);return}
+ const k=t.dataset.p;if(!k)return;if(k==='flat')P.flat=t.checked;else P[k]=t.value;
+ if(k==='cat'||k==='type'){P.on=true;renderProduct()}refresh(1)});
+$('#prodForm').addEventListener('input',e=>{const t=e.target;if(t.id==='pText'){P.text=t.value;return}
+ if(t.dataset.s!=null&&t.type==='color'){setSpec(P.spec,t.dataset.s,t.value);P.color=P.spec.fabric.base;refresh(1);return}
+ if(t.dataset.r!=null){const v=t.value.trim();P.sizes[+t.dataset.r][t.dataset.f]=t.dataset.f==='s'?t.value:(v===''?null:/[-–]|to/i.test(v)?v:+v);refresh(t.dataset.f==='s')}else if(t.dataset.p==='name'){P.name=t.value;refresh(1)}});
+$('#prodForm').addEventListener('dragover',e=>{if(e.target.closest('#drop')){e.preventDefault();$('#drop').classList.add('over')}});
+$('#prodForm').addEventListener('dragleave',()=>{$('#drop')?.classList.remove('over')});
+$('#prodForm').addEventListener('drop',e=>{if(!e.target.closest('#drop'))return;e.preventDefault();addShots([...e.dataTransfer.files])});
+document.addEventListener('paste',e=>{if(V.tab==='closet'&&CL.open){const fs=[...(e.clipboardData?.files||[])].filter(f=>/^image\//.test(f.type));if(fs.length){e.preventDefault();addClShots(fs)}return}if(V.tab!=='product')return;const fs=[...(e.clipboardData?.files||[])].filter(f=>/^image\//.test(f.type));if(fs.length){e.preventDefault();addShots(fs)}});
+$('#toProduct').addEventListener('click',()=>{$('[data-t=product]').click();window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>$('#pUrl')?.focus(),300)});
+
+function fitRow(r){if(r.t)return`<div class="fr"><b>${esc(r.z)}</b><span class="txt2">${esc(r.t)}</span></div>`;
+ const pos=r.shoe?clamp((r.e+1)/5*100,0,100):clamp((r.e+8)/36*100,0,100),a=Math.abs(r.e);
+ const v=r.shoe?(r.e<0?`${dv(a)} ${un()} too short`:`${dv(a)} ${un()} toe room`):(r.e<0?`${dv(a)} ${un()} too small`:`+${dv(a)} ${un()} room`);
+ return`<div class="fr"><b>${esc(r.z)}</b><div class="bar"><i style="left:${pos}%;border-color:${ZC[r.k]}"></i></div><span class="v">${v}<small style="color:${ZC[r.k]}">${r.shoe?['Too small','Tight','Just right','Roomy','Too big'][r.k]:ZL[r.k]}</small></span></div>`}
+function propHTML(){const o=outfit(),b=B(),L=lm(b),blk=o.dress||o.top||o.outer;if(!blk)return'';
+ const g=fillG({...blk},b),hem=Math.max(.05*L.h,hemAt(g.length,L)),pct=Math.round((L.shoulder-hem)/L.shoulder*100),s=pct/100;
+ const msg=o.dress?`The dress hem lands ${landing(hem,L).toLowerCase()}. One column of colour reads long; shoes close to the dress or your skin tone extend the line.`
+  :s<.28?'A cropped top over long legs. High-rise bottoms keep the line clean.':s<.42?'Close to the one-third top, two-thirds leg split that reads as balanced.'
+  :s<.58?'Near a 50/50 split, which cuts the figure in half. Try a front tuck, a shorter top, or high-rise bottoms.':s<.72?'Longline: about two-thirds top, one-third leg. Pair it with slim bottoms.':'A very long top. Treat it like a dress over slim bottoms.';
+ const pk=o.outer?'outer':o.top?'top':null,pw=pk&&prefFor(pk);let line='';if(pw&&!o.dress){const gg=fillG({...(o.outer||o.top)},b),hy=hemAt(gg.length,L),d=(hy-lineY(pw,L))*100;line=` Your ${pk==='outer'?'jacket':'top'} line is ${LINES[pw].toLowerCase()}; this one ${Math.abs(d)<1.2?'hits it':`ends ${dv(Math.abs(d))} ${un()} ${d>0?'above':'below'} it`}.`}
+ return`<h3>Outfit proportions <small>shoulder to floor</small></h3><div class="split"><div class="a" style="width:${clamp(pct,12,88)}%">${o.dress?'Dress':'Top'} ${pct}%</div><div class="b">Legs ${100-pct}%</div></div><p class="note" style="margin:0">${msg}${line}</p>`}
+function chartLooksBody(){if(P.type!=='garment'||!['top','outer','dress'].includes(P.cat))return false;const ch=P.sizes.map(r=>parseR(r.chest)).filter(Boolean).map(q=>q.v*(P.units==='in'?2.54:1)*(P.flat?2:1));if(ch.length<2)return false;ch.sort((a,b)=>a-b);const mid=ch[(ch.length-1)>>1];return mid<106&&!P.flat}
+function calibrate(i){const r=P.sizes[i];if(!r)return;const g=garment(r,P),b=B(),z=['top','outer','dress'].includes(P.cat)?'chest':P.cat==='shoes'?'foot':'waist';
+ let v;if(g.body&&g.body[z])v=(g.body[z][0]+g.body[z][1])/2;else if(g[z]!=null){const tg=z==='chest'?({slim:6,regular:10,relaxed:16}[S.fit]+(P.cat==='outer'?6:P.cat==='dress'?-4:0)):z==='foot'?1.2:3;v=g[z]-tg}
+ if(!v)return;S[z]=Math.round(v*10)/10;renderBody();P.sel=i;renderProduct();refresh(1)}
+function renderReport(){const el=$('#report');const rows=P.sizes;renderChip();
+ if(!rows.length){el.innerHTML='<p class="empty">Add at least one size from the brand\'s size chart.</p>';return}
+ const b=B(),sc=rows.map(r=>analyze(garment(r,P),b));let rec=0;sc.forEach((s2,i)=>{if(s2.score<sc[rec].score)rec=i});
+ const sel=clamp(P.sel,0,rows.length-1),cur=sc[sel];$$('.sizes tbody tr').forEach((tr,i)=>tr.classList.toggle('rec',i===rec));
+ const z=['top','outer','dress'].includes(P.cat)?'chest':P.cat==='shoes'?'foot':'waist',est=!S[z],zl={chest:'chest',waist:'waist',foot:'foot length'}[z];
+ const gs=rows.map(r=>garment(r,P)),why=gs.map((g,i)=>{const rg=g.body&&g.body[z];const val=rg?`fits ${dv(rg[0])}–${dv(rg[1])}`:g[z]!=null?`${dv(g[z])} garment`:'—';const k=sc[i].rows.find(x=>x.z.toLowerCase()===z||x.shoe);const inR=rg&&b[z]>=rg[0]&&b[z]<=rg[1];
+  const col=rg?(inR?ZC[2]:b[z]<rg[0]?ZC[3]:ZC[0]):k?ZC[k.k]:'var(--mute)',lab=rg?(inR?'your size range':b[z]<rg[0]?'bigger than you':'smaller than you'):k?ZL[k.k]:'';return`<tr class="${i===rec?'rec':''}"><td><b>${esc(rows[i].s)}</b></td><td>${val} ${un()}</td><td style="color:${col};font-weight:600">${lab}</td></tr>`}).join('');
+ const wts=WANTS[P.cat]||['regular'],cw=P.want&&wts.includes(P.want)?P.want:defWant(P.cat),recFor=w=>{const ss=rows.map(r=>analyze(garment(r,P),b,w).score);let k=0;ss.forEach((v,i)=>{if(v<ss[k])k=i});return k};
+ const styleQ=`<div class="desc" style="display:block;margin-top:18px"><b>How do you want to wear it?</b><p class="note" style="margin:4px 0 10px">Pick a look and Drape picks the size that gives it.</p><div class="presets" style="margin:0">${wts.map(w=>{const k=recFor(w);return`<button class="btn sm ${w===cw?'ink':''}" data-want="${w}" title="${WANT_TXT[w]}">${w[0].toUpperCase()+w.slice(1)} · ${esc(rows[k].s)}</button>`}).join('')}</div></div>`;
+ el.innerHTML=styleQ+`<div class="recbox"><div><small>Best size for a ${cw} look</small><strong>${esc(rows[rec].s||'—')}</strong></div>${rec!==sel?`<button class="btn" id="tryRec">Try ${esc(rows[rec].s)} instead</button>`:'<span class="tag">This is the size on your model</span>'}</div>
+ ${chartLooksBody()?`<div class="empty" style="margin-top:12px;border-style:solid;color:var(--ink)"><b>This chart looks like body measurements.</b> A ${dv(gs[Math.floor(gs.length/2)].chest||0)} ${un()} chest for size ${esc(rows[Math.floor(rows.length/2)].s)} is a typical body size, not a jacket size, which would push you into a size that's too big. <button class="btn sm" id="toBody" style="margin-top:8px">Treat it as body measurements</button></div>`:''}
+ <h3>Why ${esc(rows[rec].s)}${cw!=='regular'?` for a ${cw} look`:''} <small>your ${zl}: ${dv(b[z])} ${un()}${est?', estimated from height and weight':''}</small></h3>
+ <table class="sizes" style="margin-bottom:6px"><tbody>${why}</tbody></table>
+ ${est?`<p class="note" style="margin:6px 0">That ${zl} is a guess. <a href="#" id="goMeasure">Measure it</a> for a closer match, or pick the size you usually wear below.</p>`:''}
+ <div class="opts" style="margin-top:8px"><button class="btn sm" id="toCloset">I own this: add size ${esc(rows[sel].s)} to my closet</button></div>
+ <div class="opts" style="margin-top:8px"><label class="fld" style="min-width:200px"><span>Size you usually wear in this brand</span><select id="usual"><option value="">Choose…</option>${rows.map((r,i)=>`<option value="${i}">${esc(r.s)}</option>`).join('')}</select></label><button class="btn sm" id="calB">Fit my model to it</button></div>
+ <h3>How size ${esc(rows[sel].s)} fits you <small>room = garment minus your body</small></h3><div class="fitrows">${cur.rows.map(fitRow).join('')}</div>${propHTML()}`;
+ $('#tryRec')?.addEventListener('click',()=>{P.sel=rec;P.on=true;renderProduct();refresh(1)});
+ el.querySelectorAll('[data-want]').forEach(bt=>bt.addEventListener('click',()=>{P.want=bt.dataset.want;P.sel=recFor(P.want);P.on=true;renderProduct();refresh(1)}));
+ $('#toBody')?.addEventListener('click',()=>{P.type='body';renderProduct();refresh(1)});
+ $('#toCloset')?.addEventListener('click',e=>{const it={id:uid(),name:String(P.name||'New item').slice(0,40),cat:P.cat,spec:JSON.parse(JSON.stringify(P.spec)),color:P.spec.fabric.base,img:P.thumb||null,url:P.url||'',chart:{units:P.units,type:P.type,flat:P.flat,sizes:JSON.parse(JSON.stringify(P.sizes))},own:sel,read:1};C.unshift(it);e.target.textContent='Added to your closet';e.target.disabled=true;renderCloset();save()});
+ $('#goMeasure')?.addEventListener('click',e=>{e.preventDefault();$('[data-t=body]').click();window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>$('[data-m=chest]')?.focus(),300)});
+ $('#calB')?.addEventListener('click',()=>{const v=$('#usual').value;if(v!=='')calibrate(+v)})}
+
+/* ---------- UI: closet ---------- */
+const SLN={top:'Top',bottom:'Bottom',outer:'Layer',shoes:'Shoes',dress:'Dress'};
+const itemThumb=c=>c.img||swatch(c.cat,c.spec);
+function renderCloset(){const s=slots();
+ $('#sampleNote').hidden=!C.some(c=>c.sample);
+ $('#wearing').innerHTML=Object.keys(SLN).filter(k=>s[k]).map(k=>`<span>${SLN[k]}: ${s[k]==='P'?esc(P.name)+' (new)':esc(C.find(c=>c.id===s[k])?.name||'')}</span>`).join('')||'<span>Nothing yet</span>';
+ $('#closet').innerHTML=C.length?C.map(c=>{const on=Object.values(s).includes(c.id);return`<div class="item ${on?'on':''}"><img src="${esc(itemThumb(c))}" alt=""><div class="b">
+  <input type="text" data-c="${c.id}" data-k="name" value="${esc(c.name)}" aria-label="Item name"><select data-c="${c.id}" data-k="cat" aria-label="Category">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${k===c.cat?'selected':''}>${v.l}</option>`).join('')}</select>
+  ${c.img?`<button class="btn sm" data-read="${c.id}">${c.busy?'Reading…':c.read?'Read again':'Build with Claude'}</button>`:''}${c.err?`<span class="status bad" style="font-size:12px">${esc(c.err)}</span>`:''}${c.chart&&c.chart.sizes.length?`<label class="fld" style="font-size:13px"><span>Size you own</span><select data-c="${c.id}" data-k="own">${c.chart.sizes.map((z,i)=>`<option value="${i}" ${i===c.own?'selected':''}>${esc(z.s)}</option>`).join('')}</select></label>`:''}${c.url?`<a class="note" href="${esc(c.url)}" target="_blank" rel="noopener" style="font-size:13px">Store page ↗</a>`:''}
+  <div class="r"><input type="color" data-c="${c.id}" data-k="color" value="${esc(c.spec.fabric.base)}" aria-label="Main colour"><button class="btn sm ${on?'ink':''}" data-wear="${c.id}" style="flex:1">${on?'Wearing':'Wear'}</button><button class="x" data-rm="${c.id}" aria-label="Delete item">×</button></div></div></div>`}).join(''):'<p class="empty">Your closet is empty. Add photos of a few things you wear often.</p>';
+ renderOutfits()}
+const CL={open:false,url:'',shots:[],text:'',busy:false,msg:'',bad:false};
+function renderClForm(){const el=$('#clForm');el.hidden=!CL.open;if(!CL.open)return;const okUrl=/^https:\/\//i.test(CL.url);
+ el.innerHTML=`<label class="fld"><span>Store page link</span><div class="read"><input class="txt" id="clUrl" type="url" placeholder="Paste the product link" value="${esc(CL.url)}" style="flex:1;min-width:200px">${okUrl?`<a class="btn sm" href="${esc(CL.url)}" target="_blank" rel="noopener">Open ↗</a>`:''}</div></label>
+ <div class="read"><label class="btn sm">Add screenshots<input type="file" id="clShotIn" accept="image/png,image/jpeg,image/webp" multiple></label><span class="note">or drop or paste them here: the product photo, a close-up, the size chart.</span></div>
+ ${CL.shots.length?`<div class="shots">${CL.shots.map((x,i)=>`<div class="shot"><img src="${esc(x)}" alt="Screenshot ${i+1}" style="width:80px;height:92px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><button class="x" data-crs="${i}" aria-label="Remove screenshot">×</button></div>`).join('')}</div>`:''}
+ <textarea class="txt" id="clText" placeholder="Optional: paste the size chart or description text">${esc(CL.text)}</textarea>
+ <div class="read"><button class="btn ink" id="clBuild" ${CL.busy?'disabled':''}>${CL.busy?'Reading…':'Add to closet with Claude'}</button><button class="btn sm" id="clCancel">Cancel</button><span class="status ${CL.bad?'bad':''}">${esc(CL.msg)}</span></div>`}
+async function addClShots(files){for(const f of files){if(!/^image\//.test(f.type))continue;try{const im=await loadImg(f);CL.shots.push(thumb(im,1600))}catch(e){}}CL.shots=CL.shots.slice(-6);CL.msg='';renderClForm()}
+async function buildClosetItem(){if(!CL.shots.length){CL.bad=true;CL.msg='Add at least one screenshot with the product photo.';renderClForm();return}
+ CL.busy=true;CL.bad=false;CL.msg='Claude is reading the page. This can take up to a minute.';renderClForm();
+ try{const r=await askClaude(storePrompt(CL.url,CL.text,CL.shots.length),CL.shots);if(!r||typeof r!=='object')throw{code:'invalid_json'};const cat=CATS[r.category]?r.category:'top',spec=cleanSpec(r.style,cat,defSpec(cat));await applyVisuals(r,CL.shots,spec);
+  const ix=Number.isInteger(r.photo_index)&&CL.shots[r.photo_index]?r.photo_index:0,im=await loadImgSrc(CL.shots[ix]),chart=parseChart(r.chart);if(chart&&chart.sizes.some(z=>CATS[cat].f.some(f=>{const q=parseR(z[f]);return q&&q.lo!=null})))chart.type='body';
+  const it={id:uid(),name:String(r.name||'New item').slice(0,40),cat,spec,color:spec.fabric.base,img:thumb(im,800),url:/^https:\/\//i.test(CL.url)?CL.url:'',chart,own:chart?bestIdx(cat,spec,chart,'regular'):null,read:1};
+  C.unshift(it);Object.assign(CL,{open:false,url:'',shots:[],text:'',busy:false,msg:'',bad:false});renderClForm();refresh(1)}
+ catch(e){CL.busy=false;CL.bad=true;CL.msg=(ERRTXT[e&&e.code]||'Claude could not finish reading. Try again.')+(e&&e.code?` (${e.code})`:'');renderClForm()}}
+$('#clLink').addEventListener('click',()=>{CL.open=true;renderClForm();setTimeout(()=>$('#clUrl')?.focus(),50)});
+$('#clForm').addEventListener('click',e=>{const t=e.target;if(t.closest('#clBuild'))buildClosetItem();if(t.closest('#clCancel')){CL.open=false;renderClForm()}const rs=t.closest('[data-crs]');if(rs){CL.shots.splice(+rs.dataset.crs,1);renderClForm()}});
+$('#clForm').addEventListener('change',async e=>{const t=e.target;if(t.id==='clShotIn'){await addClShots([...t.files]);t.value=''}if(t.id==='clUrl'){CL.url=t.value.trim();renderClForm()}});
+$('#clForm').addEventListener('input',e=>{if(e.target.id==='clText')CL.text=e.target.value});
+$('#clForm').addEventListener('dragover',e=>{e.preventDefault()});$('#clForm').addEventListener('drop',e=>{e.preventDefault();addClShots([...e.dataTransfer.files])});
+async function readItem(c){c.busy=true;c.err='';renderCloset();
+ const prompt=`You are the clothing reader for a 3D virtual fitting room. The attached photo shows one piece of clothing or footwear the shopper owns.
+${SPEC_RULES}
+Return ONLY one JSON object: {"name":string (short, e.g. "Navy cable-knit sweater"),"category":"top"|"outer"|"bottom"|"shorts"|"skirt"|"dress"|"shoes",${SPEC_SCHEMA},${VIS_SCHEMA}}
+The photo is image 0.
+${VIS_RULES}`;
+ try{const r=await askClaude(prompt,[c.img]);if(!r||typeof r!=='object')throw{code:'invalid_json'};if(CATS[r.category]){for(const k in W)if(W[k]===c.id&&CATS[r.category].slot!==k)W[k]=null;c.cat=r.category}if(r.name)c.name=String(r.name).slice(0,40);c.spec=cleanSpec(r.style,c.cat,defSpec(c.cat));await applyVisuals(r,[c.img],c.spec);c.color=c.spec.fabric.base;c.read=1}
+ catch(e){c.err=(ERRTXT[e&&e.code]||'Could not read it.')}c.busy=false;delete c.sample;refresh(1)}
+$('#clIn').addEventListener('change',async e=>{const added=[];for(const f of e.target.files){try{const im=await loadImg(f);const col=domColor(im);const it={id:uid(),name:f.name.replace(/\.[^.]+$/,'').slice(0,40),cat:'top',color:col,spec:cleanSpec({fabric:{base:col}},'top'),img:thumb(im,800)};C.unshift(it);added.push(it)}catch(err){}}e.target.value='';renderCloset();save();
+ for(const it of added.slice(0,4))await readItem(it)});
+$('#clAdd').addEventListener('click',()=>{C.unshift({id:uid(),name:'New item',cat:'top',color:'#7a7a7a',spec:cleanSpec({},'top'),img:null});renderCloset();save()});
+$('#closet').addEventListener('click',e=>{const w=e.target.closest('[data-wear]'),rm=e.target.closest('[data-rm]'),rd=e.target.closest('[data-read]');
+ if(rd){const c=C.find(x=>x.id===rd.dataset.read);if(c&&!c.busy)readItem(c);return}
+ if(w){const c=C.find(x=>x.id===w.dataset.wear),sl=CATS[c.cat].slot,s=slots();
+  if(s[sl]===c.id){W[sl]=null}else{W[sl]=c.id;if(sl==='dress'){W.top=W.bottom=null}if(sl==='top'||sl==='bottom')W.dress=null;
+   const ps=CATS[P.cat].slot;if(P.on&&(ps===sl||(sl==='dress'&&(ps==='top'||ps==='bottom'))||(ps==='dress'&&(sl==='top'||sl==='bottom'))))P.on=false}refresh(1)}
+ if(rm){C=C.filter(x=>x.id!==rm.dataset.rm);for(const k in W)if(W[k]===rm.dataset.rm)W[k]=null;refresh(1)}});
+$('#closet').addEventListener('change',e=>{const t=e.target,c=C.find(x=>x.id===t.dataset.c);if(!c)return;const k=t.dataset.k;
+ if(k==='own'){c.own=+t.value}else if(k==='color'){c.spec.fabric.base=t.value;c.color=t.value}else if(k==='cat'){c.cat=t.value;const keep=c.spec.fabric;c.spec=cleanSpec({},c.cat);c.spec.fabric=keep;for(const s in W)if(W[s]===c.id)W[s]=null}else c[k]=t.value;refresh(1)});
+
+function hsl(hex){const n=parseInt(hex.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;
+ let h=0,s=d?d/(1-Math.abs(2*l-1)):0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h=(h*60+360)%360}return{h,s,l}}
+function harm(a,b){const A=hsl(a),Bc=hsl(b),neu=x=>x.s<.16||x.l<.15||x.l>.9;if(neu(A)||neu(Bc))return{s:.85,l:'Neutral base'};
+ let dh=Math.abs(A.h-Bc.h);dh=Math.min(dh,360-dh);if(dh<25)return{s:.9,l:'Tonal'};if(dh<60)return{s:.75,l:'Analogous'};if(dh>150)return{s:.8,l:'Complementary'};
+ return A.s>.45&&Bc.s>.45?{s:.35,l:'Clash risk'}:{s:.55,l:'Bold contrast'}}
+function renderOutfits(){const el=$('#outfits'),ps=CATS[P.cat].slot,by=s=>C.filter(c=>CATS[c.cat].slot===s),col=P.spec.fabric.base;
+ $('#ofH').innerHTML=`Outfits ${esc(P.name||'this piece')} makes <small>ranked by colour harmony</small>`;
+ const tops=by('top'),bots=by('bottom'),outs=by('outer'),shoes=by('shoes'),dresses=by('dress'),mean=a=>a.reduce((x,y)=>x+y,0)/a.length,cc=id=>C.find(c=>c.id===id)?.spec.fabric.base;
+ const best=(arr,cs)=>arr.length?arr.map(a=>[a,mean(cs.map(c=>harm(a.spec.fabric.base,c).s))]).sort((x,y)=>y[1]-x[1])[0][0].id:null;
+ const sets=[];
+ if(ps==='top')bots.forEach(bt=>sets.push({top:'P',bottom:bt.id,shoes:best(shoes,[col,cc(bt.id)])}));
+ if(ps==='bottom')tops.forEach(t=>sets.push({top:t.id,bottom:'P',shoes:best(shoes,[col,cc(t.id)])}));
+ if(ps==='outer'){tops.forEach(t=>bots.forEach(bt=>sets.push({outer:'P',top:t.id,bottom:bt.id,shoes:best(shoes,[col,cc(t.id),cc(bt.id)])})));dresses.forEach(d=>sets.push({outer:'P',dress:d.id,shoes:best(shoes,[col,cc(d.id)])}))}
+ if(ps==='dress'){shoes.forEach(s=>sets.push({dress:'P',shoes:s.id}));outs.forEach(o=>sets.push({dress:'P',outer:o.id,shoes:best(shoes,[col,cc(o.id)])}))}
+ if(ps==='shoes'){tops.forEach(t=>bots.forEach(bt=>sets.push({top:t.id,bottom:bt.id,shoes:'P'})));dresses.forEach(d=>sets.push({dress:d.id,shoes:'P'}))}
+ const need={top:'a bottom',bottom:'a top',outer:'a top and a bottom',dress:'shoes or a layer',shoes:'a top and a bottom'}[ps];
+ if(!sets.length){el.innerHTML=`<p class="empty">Add ${need} to your closet to see outfits built around ${esc(P.name||'this piece')}.</p>`;return}
+ sets.forEach(s=>{const ids=Object.values(s).filter(x=>x&&x!=='P'),hs=ids.map(id=>harm(col,cc(id))),others=[];for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++)others.push(harm(cc(ids[i]),cc(ids[j])).s);
+  s._s=mean(hs.map(h=>h.s))*.7+(others.length?mean(others):.8)*.3;const cnt={};hs.forEach(h=>cnt[h.l]=(cnt[h.l]||0)+1);s._l=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0]});
+ sets.sort((a,b)=>b._s-a._s);
+ el.innerHTML=`<div class="outfits">${sets.slice(0,6).map((s,i)=>{const ids=['outer','top','dress','bottom','shoes'].map(k=>s[k]).filter(Boolean);const dots=Math.round(s._s*5);
+  return`<div class="of"><div class="th">${ids.map(id=>`<img src="${esc(id==='P'?(P.thumb||swatch(P.cat,P.spec)):itemThumb(C.find(c=>c.id===id)))}" alt="">`).join('')}</div>
+  <div><b>${ids.map(id=>id==='P'?esc(P.name):esc(C.find(c=>c.id===id)?.name)).join(' + ')}</b><p>${esc(s._l)}</p></div>
+  <div style="display:flex;justify-content:space-between;align-items:center"><span class="dots" aria-label="Harmony ${dots} of 5">${[0,1,2,3,4].map(k=>`<i class="${k<dots?'f':''}"></i>`).join('')}</span><button class="btn sm" data-try="${i}">Try on</button></div></div>`}).join('')}</div>`;
+ el.querySelectorAll('[data-try]').forEach(bt=>bt.addEventListener('click',()=>{const s=sets[+bt.dataset.try];W={top:null,bottom:null,outer:null,shoes:null,dress:null};for(const k in W)if(s[k]&&s[k]!=='P')W[k]=s[k];P.on=true;refresh(1)}))}
+
+/* ---------- refresh ---------- */
+let tm;function refresh(ui){clearTimeout(tm);tm=setTimeout(()=>{build();renderReport();if(ui)renderCloset();else renderOutfits();save()},50)}
+renderBody();renderProduct();renderCloset();syncAng();
+if(init3d())build();
+}
+
+</script>
+</body>
+</html>
