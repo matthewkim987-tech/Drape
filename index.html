@@ -360,11 +360,36 @@ const okBox=b=>Array.isArray(b)&&b.length===4&&b.every(v=>typeof v==='number'&&v
 async function cropTo(src,box,max,pad=0){const im=await loadImgSrc(src),W0=im.naturalWidth,H0=im.naturalHeight;let[x,y,w,h]=box;x-=w*pad;y-=h*pad;w*=1+2*pad;h*=1+2*pad;x=clamp(x,0,1);y=clamp(y,0,1);w=Math.min(w,1-x);h=Math.min(h,1-y);
  const sw=w*W0,sh=h*H0,k=Math.min(1,max/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.max(4,Math.round(sw*k));c.height=Math.max(4,Math.round(sh*k));c.getContext('2d').drawImage(im,x*W0,y*H0,sw,sh,0,0,c.width,c.height);return c}
 // cut a logo out of the shopper's own photo: key out the fabric colour around it
-async function cropDecal(src,box,keep){const c=await cropTo(src,box,420,.06),x=c.getContext('2d'),W=c.width,H=c.height,id=x.getImageData(0,0,W,H),d=id.data;
- if(!keep){const br=[[],[],[]];for(let i=0;i<W;i++)for(const j of[0,1,H-2,H-1]){const o=(j*W+i)*4;br[0].push(d[o]);br[1].push(d[o+1]);br[2].push(d[o+2])}for(let j=0;j<H;j++)for(const i of[0,1,W-2,W-1]){const o=(j*W+i)*4;br[0].push(d[o]);br[1].push(d[o+1]);br[2].push(d[o+2])}
-  const med=a=>{a.sort((p,q)=>p-q);return a[a.length>>1]},bg=br.map(med);
-  for(let o=0;o<d.length;o+=4){const dist=Math.hypot(d[o]-bg[0],d[o+1]-bg[1],d[o+2]-bg[2]);d[o+3]=Math.round(255*clamp((dist-16)/26,0,1))}x.putImageData(id,0,0)}
- return{url:c.toDataURL('image/png'),ar:H/W}}
+// turn a rough crop into a clean logo: upscale, group colours, drop the fabric (pinstripes too) and stray bits at the edges, flatten colours, trim
+function cleanLogo(src,o={}){const hx=v=>{const n=parseInt(String(v||'#000').slice(1),16);return[n>>16&255,n>>8&255,n&255]},base=o.base?hx(o.base):null;
+ const M=Math.max(src.width,src.height),k0=clamp(720/M,1,6),W=Math.max(8,Math.round(src.width*k0)),H=Math.max(8,Math.round(src.height*k0)),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(src,0,0,W,H);
+ const id=x.getImageData(0,0,W,H),d=id.data,n=W*H,K=9,sm=[];for(let p=0;p<n;p+=Math.max(1,Math.floor(n/6000)))if(d[p*4+3]>200)sm.push([d[p*4],d[p*4+1],d[p*4+2]]);if(sm.length<20)return null;
+ const d2=(a,b2)=>(a[0]-b2[0])**2+(a[1]-b2[1])**2+(a[2]-b2[2])**2;let C=[[0,1,2].map(k=>sm.reduce((a,q)=>a+q[k],0)/sm.length)];while(C.length<K){let bq=sm[0],bd=-1;for(const q of sm){const m=Math.min(...C.map(cc=>d2(q,cc)));if(m>bd){bd=m;bq=q}}if(bd<120)break;C.push(bq.slice())}
+ for(let it=0;it<10;it++){const S=C.map(()=>[0,0,0,0]);for(const q of sm){let bi=0,bd=1e9;C.forEach((cc,k)=>{const dd=(q[0]-cc[0])**2+(q[1]-cc[1])**2+(q[2]-cc[2])**2;if(dd<bd){bd=dd;bi=k}});const t=S[bi];t[0]+=q[0];t[1]+=q[1];t[2]+=q[2];t[3]++}C=S.map((t,k)=>t[3]?[t[0]/t[3],t[1]/t[3],t[2]/t[3]]:C[k])}
+ C=C.filter(Boolean);const K2=C.length;const dist=(p,cc)=>Math.hypot(d[p*4]-cc[0],d[p*4+1]-cc[1],d[p*4+2]-cc[2]),lab=new Uint8Array(n);for(let p=0;p<n;p++){let bi=0,bd=1e9;for(let k=0;k<K2;k++){const dd=dist(p,C[k]);if(dd<bd){bd=dd;bi=k}}lab[p]=bi}
+ const bc=new Array(K2).fill(0);let bt=0;const bw=Math.max(2,Math.round(Math.min(W,H)*.02));for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(i<bw||j<bw||i>=W-bw||j>=H-bw){bc[lab[j*W+i]]++;bt++}
+ const near=(a,b2,t)=>Math.hypot(a[0]-b2[0],a[1]-b2[1],a[2]-b2[2])<t,borderMain=C[bc.indexOf(Math.max(...bc))],patch=o.keep&&!(base&&near(borderMain,base,70));
+ const isBg=C.map((cc,k)=>!patch&&(bc[k]/bt>.15||(base&&near(cc,base,60))));C.forEach((cc,k)=>{if(!isBg[k]&&!patch&&C.some((q,m)=>isBg[m]&&near(cc,q,38)))isBg[k]=true});if(isBg.every(Boolean))return null;
+ const A=new Float32Array(n),FG=new Int8Array(n).fill(-1);for(let p=0;p<n;p++){if(patch){A[p]=1;continue}let db=1e9,df=1e9,bi=0,fi=0;for(let k=0;k<K2;k++){const dd=dist(p,C[k]);if(isBg[k]){if(dd<db){db=dd;bi=k}}else if(dd<df){df=dd;fi=k}}
+  const bgc=C[bi],fgc=C[fi],v=[fgc[0]-bgc[0],fgc[1]-bgc[1],fgc[2]-bgc[2]],vv=v[0]**2+v[1]**2+v[2]**2+1e-6,o4=p*4,al=((d[o4]-bgc[0])*v[0]+(d[o4+1]-bgc[1])*v[1]+(d[o4+2]-bgc[2])*v[2])/vv;FG[p]=fi;A[p]=df<18?1:db<14?0:clamp((al-.36)/.28,0,1)}
+ // connected pieces: drop specks and pieces cut off by the crop edge (a slice of a neighbouring print)
+ if(!patch){const cmp=new Int32Array(n).fill(-1),info=[];let tot=0;const st=new Int32Array(n);
+  for(let p0=0;p0<n;p0++){if(A[p0]<.5||cmp[p0]>=0)continue;let sp=0,sz=0,edge=false;st[sp++]=p0;cmp[p0]=info.length;while(sp){const p=st[--sp];sz++;const i=p%W,j=(p/W)|0;if(i<=1||j<=1||i>=W-2||j>=H-2)edge=true;for(const q of[i>0?p-1:-1,i<W-1?p+1:-1,j>0?p-W:-1,j<H-1?p+W:-1])if(q>=0&&cmp[q]<0&&A[q]>=.5){cmp[q]=info.length;st[sp++]=q}}info.push({sz,edge});tot+=sz}
+  const keepEdge=info.filter(q=>!q.edge).reduce((a,q)=>a+q.sz,0)<tot*.35,drop=info.map(q=>q.sz<n*.0004||(q.edge&&!keepEdge&&q.sz<tot*.6));
+  for(let p=0;p<n;p++){if(cmp[p]>=0&&drop[cmp[p]])A[p]=0}
+  for(let p=0;p<n;p++)if(cmp[p]<0&&A[p]>0){const i=p%W,j=(p/W)|0;let ok=false;for(let dj=-2;dj<=2&&!ok;dj++)for(let di=-2;di<=2&&!ok;di++){const q=(j+dj)*W+i+di;if(q>=0&&q<n&&cmp[q]>=0&&!drop[cmp[q]])ok=true}if(!ok)A[p]=0}}
+ let x0=W,y0=H,x1=-1,y1=-1;for(let j=0;j<H;j++)for(let i=0;i<W;i++){const p=j*W+i;if(A[p]>.5){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}}if(x1<0||(x1-x0)*(y1-y0)<n*.002)return null;
+ for(let p=0;p<n;p++){const o4=p*4;if(patch){const cc=C[lab[p]];if(dist(p,cc)<40){d[o4]=lerp(d[o4],cc[0],.6);d[o4+1]=lerp(d[o4+1],cc[1],.6);d[o4+2]=lerp(d[o4+2],cc[2],.6)}continue}const cc=C[FG[p]];if(A[p]<.97||isBg[lab[p]]){d[o4]=cc[0];d[o4+1]=cc[1];d[o4+2]=cc[2]}else if(dist(p,cc)<45){d[o4]=lerp(d[o4],cc[0],.7);d[o4+1]=lerp(d[o4+1],cc[1],.7);d[o4+2]=lerp(d[o4+2],cc[2],.7)}d[o4+3]=Math.round(255*A[p])}
+ x.putImageData(id,0,0);const m=Math.round(Math.max(x1-x0,y1-y0)*.03);x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(W-1,x1+m);y1=Math.min(H-1,y1+m);
+ const out=document.createElement('canvas');out.width=x1-x0+1;out.height=y1-y0+1;out.getContext('2d').drawImage(c,x0,y0,out.width,out.height,0,0,out.width,out.height);
+ return{canvas:out,trim:[x0/W,y0/H,(x1+1)/W,(y1+1)/H]}}
+async function cropDecal(src,box,keep,base){const c=await cropTo(src,box,900,.06),raw=c.toDataURL('image/png'),cl=cleanLogo(c,{keep,base});
+ if(!cl)return{url:raw,ar:c.height/c.width,trim:[0,0,1,1],raw};return{url:cl.canvas.toDataURL('image/png'),ar:cl.canvas.height/cl.canvas.width,trim:cl.trim,raw}}
+// re-clean a logo already on a garment (from its stored cut), keeping where it sits
+async function recleanDecal(d,base){const im=await loadImgSrc(d.raw||d.img),c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);const cl=cleanLogo(c,{base});if(!cl)return false;
+ if(!d.raw)d.raw=d.img;const t=cl.trim;d.img=cl.canvas.toDataURL('image/png');d.ar=cl.canvas.height/cl.canvas.width;d.clean=1;
+ if(d.proj){const p=d.proj0||(d.proj0=d.proj.slice());d.proj=[lerp(p[0],p[1],t[0]),lerp(p[0],p[1],t[2]),lerp(p[2],p[3],t[1]),lerp(p[2],p[3],t[3])]}else{d.w0=d.w0||d.w;d.w=clamp(d.w0*(t[2]-t[0]),1.5,45)}return true}
+function uncleanDecal(d){if(!d.raw)return;d.img=d.raw;delete d.raw;d.clean=0;if(d.proj0){d.proj=d.proj0;delete d.proj0}if(d.w0){d.w=d.w0;delete d.w0}const im=getImg(d.img);if(im&&im.naturalWidth)d.ar=im.naturalHeight/im.naturalWidth}
 // the garment's main body in a photo (tops: collar to hem, side seam to side seam, no sleeves; pants: waistband to hem)
 function bodyBoxOf(im,cat){const n=180,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');x.drawImage(im,0,0,n,n);const d=x.getImageData(0,0,n,n).data,px=(i,j)=>{const k=(j*n+i)*4;return[d[k],d[k+1],d[k+2]]};
  const cs=[px(1,1),px(n-2,1),px(1,n-2),px(n-2,n-2)],bg=[0,1,2].map(k=>cs.reduce((a,q)=>a+q[k],0)/4),M=new Uint8Array(n*n);let x0=n,y0=n,x1=-1,y1=-1;
@@ -1007,9 +1032,9 @@ const ERRTXT={offline:'Could not download the on-device reader. Check your conne
 let readState={busy:false,msg:'',bad:false};const INC=!!(window.claude&&window.claude.use);
 async function applyVisuals(r,srcs,spec,cat){cat=cat||'top';const dec=[],flatW={top:.52,outer:.58,dress:.48,bottom:.46,shorts:.48,skirt:.46,shoes:.1}[cat]||.5,BB={},bb=async ix=>BB[ix]||(BB[ix]=bodyBoxOf(await loadImgSrc(srcs[ix]),cat));
  for(const lg of(Array.isArray(r.logos)?r.logos:[]).slice(0,4)){const ix=Number.isInteger(lg.image)&&srcs[lg.image]?lg.image:0;if(!srcs[ix]||!okBox(lg.box))continue;
-  try{const c=await cropDecal(srcs[ix],lg.box,!!lg.keep_background),pos=OPT.decalPos.includes(lg.position)?lg.position:'chest-center',d={img:c.url,ar:c.ar,pos,w:clamp(+lg.width_cm||8,1.5,40)};
+  try{const c=await cropDecal(srcs[ix],lg.box,!!lg.keep_background,spec.fabric.base),pos=OPT.decalPos.includes(lg.position)?lg.position:'chest-center',t=c.trim,d={img:c.url,raw:c.raw,clean:1,ar:c.ar,pos,w:clamp((+lg.width_cm||8)*(t[2]-t[0]),1.5,40)};
    if(!/^(sleeve|shoe)/.test(pos)&&cat!=='shoes'){const g=okBox(lg.garment_box)?lg.garment_box:await bb(ix),pd=.06,b0=[lg.box[0]-lg.box[2]*pd,lg.box[1]-lg.box[3]*pd,lg.box[2]*(1+2*pd),lg.box[3]*(1+2*pd)];
-    d.proj=[(b0[0]-g[0])/g[2],(b0[0]+b0[2]-g[0])/g[2],(b0[1]-g[1])/g[3],(b0[1]+b0[3]-g[1])/g[3]].map(v=>clamp(v,-.3,1.3));d.face=/^(back|hip-back|waistband-back)/.test(pos)?'back':'front';d.w=clamp((d.proj[1]-d.proj[0])*flatW*100,1.5,45)}
+    const bt=[b0[0]+b0[2]*t[0],b0[1]+b0[3]*t[1],b0[2]*(t[2]-t[0]),b0[3]*(t[3]-t[1])];d.proj=[(bt[0]-g[0])/g[2],(bt[0]+bt[2]-g[0])/g[2],(bt[1]-g[1])/g[3],(bt[1]+bt[3]-g[1])/g[3]].map(v=>clamp(v,-.3,1.3));d.face=/^(back|hip-back|waistband-back)/.test(pos)?'back':'front';d.w=clamp((d.proj[1]-d.proj[0])*flatW*100,1.5,45)}
    dec.push(d)}catch(e){}}
  spec.decals=dec;const fp=r.fabric_photo;spec.fabric.photo=null;if(fp&&okBox(fp.box)){const ix=Number.isInteger(fp.image)&&srcs[fp.image]?fp.image:0;try{const c=await cropTo(srcs[ix],fp.box,512),g=okBox(fp.garment_box)?fp.garment_box:await bb(ix);spec.fabric.photo=c.toDataURL('image/jpeg',.88);spec.fabric.photoW=clamp(fp.box[2]/g[2]*flatW*100||+fp.width_cm||12,3,60);spec.fabric.usePhoto=true}catch(e){}}
  const pi=Number.isInteger(r.photo_index)&&srcs[r.photo_index]?r.photo_index:0,pat=spec.fabric.pattern;delete spec.fabric.period;
@@ -1054,7 +1079,7 @@ function specEditor(spec,cat,pre){const flds=SFIELDS[cat]||[];const sel=(k,path,
  ${['top','outer','dress'].includes(cat)?`<label class="chk"><input type="checkbox" data-s="${pre}rib_on" ${spec.rib_color?'checked':''}>Contrast ribbing</label>${spec.rib_color?colr('rib_color','Ribbing colour',spec.rib_color):''}`:''}
  ${spec.fabric.photo?`<label class="chk"><input type="checkbox" data-s="${pre}fabric.usePhoto" ${spec.fabric.usePhoto!==false?'checked':''}><img src="${esc(spec.fabric.photo)}" alt="" style="width:36px;height:36px;border-radius:6px;object-fit:cover">Use the print from the photo</label>`:''}
  ${['top','outer','dress'].includes(cat)&&!(spec.decals||[]).length?`<label class="fld"><span>Front print text</span><input class="txt" data-s="${pre}graphic.text" maxlength="24" placeholder="None" value="${esc(spec.graphic?.text||'')}"></label>`:''}</div>
- ${(spec.decals||[]).length?`<h3>Logos and prints <small>cut from your photos</small></h3><div class="shots">${spec.decals.map((d,i)=>`<div class="fld" style="width:150px"><img src="${esc(d.img)}" alt="Logo ${i+1}" style="width:150px;height:90px;object-fit:contain;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/14px 14px;border-radius:8px;border:1px solid var(--line)"><select data-dec="${i}" data-dk="pos">${OPT.decalPos.map(o=>`<option ${o===d.pos?'selected':''}>${o}</option>`).join('')}</select><div class="pair"><input type="number" min="1" max="40" step="0.5" data-dec="${i}" data-dk="w" value="${d.w}"><em>cm wide</em></div><button class="btn sm" data-dec="${i}" data-dk="del">Remove</button></div>`).join('')}</div>`:''}`}
+ ${(spec.decals||[]).length?`<h3>Logos and prints <small>cut from your photos</small></h3><div class="shots">${spec.decals.map((d,i)=>`<div class="fld" style="width:150px"><img src="${esc(d.img)}" alt="Logo ${i+1}" style="width:150px;height:90px;object-fit:contain;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/14px 14px;border-radius:8px;border:1px solid var(--line)"><select data-dec="${i}" data-dk="pos">${OPT.decalPos.map(o=>`<option ${o===d.pos?'selected':''}>${o}</option>`).join('')}</select><div class="pair"><input type="number" min="1" max="40" step="0.5" data-dec="${i}" data-dk="w" value="${d.w}"><em>cm wide</em></div><div class="r" style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-dec="${i}" data-dk="clean">${d.clean?'Use original cut':'Clean up logo'}</button><button class="btn sm" data-dec="${i}" data-dk="del">Remove</button></div></div>`).join('')}</div>`:''}`}
 function setSpec(spec,path,v){if(path==='rib_on'){spec.rib_color=v?'#f4f4f0':null;return}if(path==='fabric.usePhoto'){spec.fabric.usePhoto=!!v;return}if(path==='stripes.where'||path==='stripes.color'){spec.stripes[path.slice(8)]=v;return}if(path==='stripes.count'){spec.stripes.count=clamp(parseInt(v)||1,1,4);return}
  if(path==='graphic.text'){spec.graphic=v.trim()?{...(spec.graphic||{kind:'text',colors:[shadeHex(spec.fabric.base)],position:'chest-center',size:'medium'}),text:v.slice(0,24)}:null;return}
  if(path==='buttons'){spec.buttons=clamp(parseInt(v)||0,0,12);return}if(path.startsWith('fabric.'))spec.fabric[path.slice(7)]=v;else spec[path]=v}
@@ -1087,6 +1112,7 @@ $('#prodForm').addEventListener('click',e=>{const t=e.target;
  const nx=t.closest('[data-next]');if(nx){keepAndNext(nx.dataset.next);return}
  const off=t.closest('[data-off]');if(off){const k=off.dataset.off;if(slots()[k]==='P')P.on=false;else W[k]=null;renderProduct();refresh(1);return}
  if(t.closest('#readB')){readProduct();return}
+ const dc=t.closest('[data-dk=clean]');if(dc){const d=P.spec.decals[+dc.dataset.dec];if(d.clean)uncleanDecal(d);else{dc.textContent='Cleaning…';recleanDecal(d,P.spec.fabric.base).then(ok=>{if(!ok)d.tried=1;renderProduct();refresh(1)});return}renderProduct();refresh(1);return}
  const dk=t.closest('[data-dk=del]');if(dk){P.spec.decals.splice(+dk.dataset.dec,1);renderProduct();refresh(1);return}
  const rs=t.closest('[data-rs]');if(rs){P.shots.splice(+rs.dataset.rs,1);renderProduct();return}
  const pre=t.closest('[data-pre]');if(pre){P=mkPreset(+pre.dataset.pre);readState={busy:false,msg:'',bad:false};renderProduct();refresh(1);return}
@@ -1243,6 +1269,8 @@ function renderOutfits(){const el=$('#outfits'),ps=CATS[P.cat].slot,by=s=>C.filt
 let tm;function refresh(ui){clearTimeout(tm);tm=setTimeout(()=>{build();renderReport();if(ui)renderCloset();else renderOutfits();save()},50)}
 renderBody();renderProduct();renderCloset();syncAng();
 if(init3d())build();
+// logos built before the cleaner existed get cleaned once (the original cut is kept for undo)
+(async()=>{let ch=0;for(const sp of[P.spec,...C.map(c=>c.spec)])for(const d of(sp&&sp.decals)||[])if(!d.clean&&!d.raw&&!d.tried){try{if(await recleanDecal(d,sp.fabric.base))ch++;else d.tried=1}catch(e){d.tried=1}}if(ch){renderProduct();refresh(1)}})();
 }
 
 </script>
