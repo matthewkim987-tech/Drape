@@ -10,7 +10,7 @@ Drape is a virtual fitting room for online shopping. You build a 3D model of you
 
 ### 1. Your body
 - Build a model from height and weight, with optional tape-measure numbers (chest, waist, hips, inseam, shoulders, foot length). Blank fields are estimated.
-- Choose your skin tone, hairstyle and hair colour.
+- Choose a masculine or feminine body type, skin tone, eye colour, hairstyle and hair colour. The figure has a face (eyes, brows, nose, lips, ears), anatomy (shoulders, chest, shoulder blades, glutes, knees, calves), hands with fingers and feet with toes.
 - Set your usual fit (slim, regular, relaxed).
 - Set **your proportions**: where you like jackets and tops to end, for example just above the hip. Drape converts that into the garment length to look for on size charts.
 - View the model from any angle: drag to orbit, use the tape-measure dials, or jump to front, side, back, above or below.

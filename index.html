@@ -294,7 +294,7 @@ const SAMPLE=[['Black trousers','bottom',{leg:'straight',fabric:{base:'#222222',
  ['White sneakers','shoes',{shoe:'sneaker',fabric:{base:'#efefef',texture:'leather',sheen:'leather'},trim:'#f6f3ea'}],['Brown boots','shoes',{shoe:'boot',fabric:{base:'#5a3a26',texture:'leather',sheen:'leather'},trim:'#2a1d14'}]]
  .map(([name,cat,sp])=>{const spec=cleanSpec(sp,cat);return{id:uid(),name,cat,color:spec.fabric.base,spec,img:null,sample:1}});
 
-let S={units:'imp',h:178,w:75,chest:null,waist:null,hips:null,inseam:null,shoulder:null,foot:null,fit:'regular',skin:'#c99a7a',hair:'short',hairColor:'#2b1d14',lenPref:{outer:null,top:null}};
+let S={units:'imp',h:178,w:75,chest:null,waist:null,hips:null,inseam:null,shoulder:null,foot:null,fit:'regular',skin:'#c99a7a',frame:'m',eyes:'#4a2f1c',hair:'short',hairColor:'#2b1d14',lenPref:{outer:null,top:null}};
 let P=mkPreset(0);
 let C=SAMPLE,W={top:null,bottom:SAMPLE[0].id,outer:null,shoes:SAMPLE[5].id,dress:null};
 const V={el:8,angle:20,spin:false,heat:false,tape:false,zoom:'full',tab:'body'};
@@ -303,8 +303,8 @@ C.forEach(c=>{c.spec=cleanSpec({},c.cat,c.spec||cleanSpec({fabric:{base:c.color}
 function save(){const o={S,P:{...P,shots:[]},C,W};try{localStorage.setItem('drape2',JSON.stringify(o))}catch(e){try{localStorage.setItem('drape2',JSON.stringify({...o,C:C.map(c=>({...c,img:null}))}))}catch(e2){}}}
 
 /* ---------- body maths ---------- */
-function B(){const h=S.h,bmi=S.w/((h/100)**2),d=bmi-22,bf=clamp(1+d*.02,.8,1.5);
- const est={chest:.55*h+d*2,waist:.46*h+d*2.8,hips:.555*h+d*2,inseam:.455*h,shoulder:.255*h*(1+d*.006),foot:.152*h};
+function B(){const h=S.h,bmi=S.w/((h/100)**2),d=bmi-22,bf=clamp(1+d*.02,.8,1.5),fe=S.frame==='f';
+ const est=fe?{chest:.535*h+d*2.1,waist:.43*h+d*2.6,hips:.58*h+d*2.3,inseam:.45*h,shoulder:.232*h*(1+d*.006),foot:.148*h}:{chest:.55*h+d*2,waist:.46*h+d*2.8,hips:.555*h+d*2,inseam:.455*h,shoulder:.255*h*(1+d*.006),foot:.152*h};
  const b={h,bmi,bf,est};for(const k in est)b[k]=S[k]||est[k];b.inG=clamp(b.inseam,.38*h,.52*h);return b}
 function lm(b){const h=b.h/100,crotch=b.inG/100;return{h,crotch,hip:crotch+.05*h,waist:.615*h,chest:.72*h,shoulder:.815*h}}
 const imp=()=>S.units==='imp',dv=cm=>imp()?(cm/2.54).toFixed(1):String(Math.round(cm)),un=()=>imp()?'in':'cm';
@@ -429,6 +429,10 @@ function graphicTex(gr){const c=document.createElement('canvas');c.width=1024;c.
  // crack the print slightly so it reads as ink on fabric
  const id=x.getImageData(0,0,1024,512),r=rng(4);for(let i=3;i<id.data.length;i+=4)if(id.data[i]>0&&r()<.06)id.data[i]*=.4;x.putImageData(id,0,0);
  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t}
+let SKN=null;function skinNormal(){if(SKN)return SKN;const N=256,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),d=x.createImageData(N,N),n1=noiseFn(N,96,21),n2=noiseFn(N,24,23),H=new Float32Array(N*N);
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=n1(i,j),pore=a<.18?(.18-a)*-3:0;H[j*N+i]=.6*n2(i,j)+.4*a+pore}const g=(i,j)=>H[((j+N)%N)*N+((i+N)%N)];
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const dx=(g(i+1,j)-g(i-1,j))*2,dy=(g(i,j+1)-g(i,j-1))*2,l=Math.hypot(dx,dy,1),o=(j*N+i)*4;d.data[o]=(-dx/l*.5+.5)*255;d.data[o+1]=(dy/l*.5+.5)*255;d.data[o+2]=(1/l*.5+.5)*255;d.data[o+3]=255}
+ x.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(10,10);return SKN=t}
 let BTN=null;function buttonTex(){if(BTN)return BTN;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,64,64);
  const g=x.createRadialGradient(32,32,10,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.8,'#ddd');g.addColorStop(1,'#999');x.fillStyle=g;x.beginPath();x.arc(32,32,31,0,7);x.fill();x.fillStyle='#555';for(const[a,b]of[[25,25],[39,25],[25,39],[39,39]]){x.beginPath();x.arc(a,b,4,0,7);x.fill()}
  return BTN=new THREE.CanvasTexture(c)}
@@ -504,18 +508,46 @@ function init3d(){const el=$('#view');if(!window.THREE){el.innerHTML='<div class
 function build(){if(!R3.root)return;const root=R3.root;
  while(root.children.length){const o=root.children.pop();o.traverse(m=>{m.geometry&&m.geometry.dispose();if(m.material)(Array.isArray(m.material)?m.material:[m.material]).forEach(q=>q.dispose())})}
  const b=B(),L=lm(b),h=L.h,cm=v=>v/100,heat=V.heat;
- const skin=new THREE.MeshPhysicalMaterial({color:C3(S.skin),roughness:.55,sheen:C3('#fff1e8'),envMapIntensity:.5});
- const hipA=cm(b.hips)/K,waA=cm(b.waist)/K,chA=cm(b.chest)/K,shA=cm(b.shoulder)/2,nkA=cm(.215*b.h*Math.sqrt(b.bf))/(2*Math.PI);
- const torso=sampler([[.004,L.crotch-.012*h],[hipA*.6,L.crotch],[hipA*.92,L.crotch+.025*h],[hipA,L.hip],[waA,L.waist],[chA,L.chest],[chA*.97,.765*h],[shA*.93,.79*h],[shA*.82,.81*h],[shA*.55,.827*h],[nkA*1.25,.84*h],[nkA,.852*h],[nkA,.885*h],[.004,.89*h]],160);
- TB=grid(torso,h);TU=TB.slice();
- const tp=[];for(let i=0;i<=140;i++){const y=lerp(L.crotch-.012*h,.89*h,i/140);tp.push([Math.max(.004,torso(y)),y])}
- root.add(lathe(tp,skin,.75,64));
- {const hp=[[.004,.866*h],[.018*h,.869*h],[.034*h,.882*h],[.046*h,.9*h],[.051*h,.922*h],[.052*h,.945*h],[.048*h,.968*h],[.036*h,.986*h],[.018*h,.996*h],[.003,.999*h]].map(p=>new THREE.Vector2(p[0],p[1]));
-  const hg=new THREE.LatheGeometry(new THREE.SplineCurve(hp).getPoints(40),48),hpos=hg.attributes.position;for(let i=0;i<hpos.count;i++){const y=hpos.getY(i),z=hpos.getZ(i);if(z>0&&y<.905*h)hpos.setZ(i,z*(1+.12*clamp((.905*h-y)/(.035*h),0,1)))}hg.computeVertexNormals();
-  const head=new THREE.Mesh(hg,skin);head.scale.set(.86,1,1.02);root.add(head);const zf=.052*h*1.02;
-  const nose=ell(.0065*h,.013*h,.009*h,skin);nose.position.set(0,.922*h,zf*.96);nose.rotation.x=-.25;root.add(nose);
-  for(const s of[-1,1]){const ear=ell(.0045*h,.014*h,.009*h,skin);ear.position.set(s*.052*h*.86,.925*h,-.004*h);ear.rotation.y=s*.3;root.add(ear);const brow=ell(.012*h,.0035*h,.004*h,skin);brow.position.set(s*.017*h,.938*h,zf*.9);root.add(brow)}
-  const lip=ell(.012*h,.003*h,.004*h,new THREE.MeshPhysicalMaterial({color:C3(S.skin).multiplyScalar(.82),roughness:.5}));lip.position.set(0,.893*h,zf*.86);root.add(lip);
+ const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+ const F=S.frame==='f',skinC=C3(S.skin);
+ const skin=new THREE.MeshPhysicalMaterial({color:skinC,roughness:.52,sheen:C3('#ffd9c8'),clearcoat:.06,clearcoatRoughness:.6,envMapIntensity:.45,normalMap:skinNormal(),normalScale:new THREE.Vector2(.22,.22)});
+ const hipA=cm(b.hips)/K,waA=cm(b.waist)/K,chA=cm(b.chest)/K,shA=cm(b.shoulder)/2,nkA=cm((F?.19:.215)*b.h*Math.sqrt(b.bf))/(2*Math.PI);
+ const AD=(a,c)=>{let d=a-c;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d},G2=(t,y,t0,y0,st,sy)=>Math.exp(-((AD(t,t0)/st)**2)-(((y-y0)/sy)**2));
+ const deform=(geo,fn)=>{const p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+fn(Math.atan2(x,z),y);p.setX(i,x*k);p.setZ(i,z*k)}geo.computeVertexNormals();return geo};
+ const cover=(prof,fn,top,yOf=y=>y)=>{const G=new Float32Array(N+1);for(let i=0;i<=N;i++){const y=i/N*top;let m=0;for(let k=0;k<32;k++)m=Math.max(m,fn(k/32*Math.PI*2-Math.PI,yOf(y)));G[i]=prof(y)*(1+m)}return G};
+ // torso with anatomy: chest or bust, collarbones, shoulder blades, spine, navel, glutes
+ const torso=sampler([[.004,L.crotch-.012*h],[hipA*.6,L.crotch],[hipA*.92,L.crotch+.025*h],[hipA,L.hip],[waA,L.waist],[chA,L.chest],[chA*.97,.765*h],[chA*.9,.79*h],[chA*.72,.812*h],[nkA*1.45,.832*h],[nkA*1.1,.845*h],[nkA,.855*h],[nkA,.885*h],[.004,.89*h]],160);
+ const WK=[[.74,null],[.785,shA*.96],[.805,shA*.93],[.82,shA*.74],[.835,nkA*2],[.852,nkA*1.05]].map(([y,w])=>[y*h,w]),wx=y=>{if(y<=WK[0][0]||y>=WK[5][0])return 1;let i=0;while(y>WK[i+1][0])i++;const a=WK[i],c=WK[i+1],t=(y-a[0])/(c[0]-a[0]),pa=a[1]??torso(a[0]),pc=c[1]??torso(c[0]),w=lerp(pa,pc,t*t*(3-2*t));return Math.max(1,w/Math.max(1e-4,torso(y)))};
+ const tBump=(t,y)=>{let k=0;for(const s of[-1,1]){if(F)k+=.11*G2(t,y,s*.4,L.chest-.004*h,.36,.03*h)-.01*G2(t,y,s*.4,L.chest-.04*h,.4,.006*h);else k+=.05*G2(t,y,s*.42,L.chest+.012*h,.38,.028*h)-.014*G2(t,y,s*.4,L.chest-.03*h,.42,.007*h);
+   k+=(F?.02:.035)*G2(t,y,Math.PI+s*.55,.765*h,.35,.03*h)+(F?.085:.06)*G2(t,y,Math.PI+s*.5,L.hip-.006*h,.5,.032*h)+.018*G2(t,y,s*.55,.826*h,.35,.005*h)+(F?0:.02)*G2(t,y,s*1.55,.78*h,.35,.03*h)}
+  if(!F)for(const yy of[L.waist+.02*h,L.waist+.05*h])for(const s of[-1,1])k+=.008*G2(t,y,s*.13,yy,.1,.012*h);
+  return k-.03*G2(t,y,0,L.waist-.004*h,.07,.006*h)-.022*G2(t,y,Math.PI,.62*h,.09,.15*h)-(F?.012:0)*G2(t,y,0,L.chest,.12,.025*h)};
+ const TBp=grid(torso,h);TB=cover(y=>torso(y)*wx(y),tBump,h);TU=TB.slice();
+ const tp=[];for(let i=0;i<=160;i++){const y=lerp(L.crotch-.012*h,.89*h,i/160);tp.push([Math.max(.004,torso(y)),y])}
+ {const tm=lathe(tp,skin,.75,96);deform(tm.geometry,tBump);const ps=tm.geometry.attributes.position;for(let i=0;i<ps.count;i++)ps.setX(i,ps.getX(i)*wx(ps.getY(i)));tm.geometry.computeVertexNormals();root.add(tm)}
+ // head and face
+ {const hp=[[.004,.866*h],[.018*h,.869*h],[(F?.031:.035)*h,.882*h],[.046*h,.9*h],[.051*h,.922*h],[.052*h,.945*h],[.048*h,.968*h],[.036*h,.986*h],[.018*h,.996*h],[.003,.999*h]].map(p=>new THREE.Vector2(p[0],p[1]));
+  const hg=new THREE.LatheGeometry(new THREE.SplineCurve(hp).getPoints(60),72),hpos=hg.attributes.position;for(let i=0;i<hpos.count;i++){const y=hpos.getY(i),z=hpos.getZ(i);if(z>0&&y<.905*h)hpos.setZ(i,z*(1+.12*clamp((.905*h-y)/(.035*h),0,1)))}
+  deform(hg,(t,y)=>{let k=-.02*G2(t,y,0,.952*h,1.25,.02*h)*0;for(const s of[-1,1])k+=.045*G2(t,y,s*.8,.922*h,.3,.01*h)-.075*G2(t,y,s*.33,.935*h,.2,.007*h)+(F?.02:.035)*G2(t,y,s*.33,.946*h,.35,.004*h)+(F?.01:.045)*G2(t,y,s*.95,.884*h,.5,.012*h)-.02*G2(t,y,s*1.25,.952*h,.3,.015*h);return k+.03*G2(t,y,0,.872*h,.35,.006*h)});
+  const head=new THREE.Mesh(hg,skin);head.scale.set(.86,1,1.02);root.add(head);const zf=.052*h*1.02,eR=.0068*h;
+  const eyeW=new THREE.MeshPhysicalMaterial({color:C3('#f3eee8'),roughness:.2,clearcoat:1,clearcoatRoughness:.05}),irisM=new THREE.MeshPhysicalMaterial({color:C3(S.eyes||'#4a2f1c'),roughness:.35,clearcoat:1,clearcoatRoughness:.05}),pupM=new THREE.MeshBasicMaterial({color:0x060606});
+  const hairHex=S.hairColor||'#2b1d14',browM=new THREE.MeshStandardMaterial({color:C3(hairHex).multiplyScalar(.85),roughness:.8}),lashM=new THREE.MeshStandardMaterial({color:C3('#1a120c'),roughness:.7});
+  for(const s of[-1,1]){const c=V3(s*.0175*h,.934*h,zf*.935-eR*.62);
+   const eye=new THREE.Mesh(new THREE.SphereGeometry(eR,32,20),eyeW);eye.position.copy(c);root.add(eye);
+   const ir=new THREE.Mesh(new THREE.CircleGeometry(.0033*h,32),irisM);ir.position.copy(c).add(V3(0,0,eR*.985));root.add(ir);const pu=new THREE.Mesh(new THREE.CircleGeometry(.0013*h,24),pupM);pu.position.copy(c).add(V3(0,0,eR*.99));root.add(pu);
+   const up=new THREE.Mesh(new THREE.SphereGeometry(eR*1.09,32,16,0,Math.PI*2,0,Math.PI*.42),skin);up.position.copy(c);up.rotation.x=.32;root.add(up);
+   const lo=new THREE.Mesh(new THREE.SphereGeometry(eR*1.07,32,12,0,Math.PI*2,Math.PI*.7,Math.PI*.3),skin);lo.position.copy(c);lo.rotation.x=-.28;root.add(lo);
+   const lash=[];for(let i=0;i<=14;i++){const ph=Math.PI/2+lerp(-1.05,1.05,i/14),th=Math.PI*.42,r=eR*1.1,p=V3(-r*Math.cos(ph)*Math.sin(th),r*Math.cos(th),r*Math.sin(ph)*Math.sin(th));p.applyAxisAngle(V3(1,0,0),.32).add(c);lash.push(p)}
+   root.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lash),24,(F?.0011:.0007)*h,6),lashM));
+   const bp=[],rx=.044*h,rz=.0535*h;for(let i=0;i<=12;i++){const u=lerp(-1,1,i/12),x=c.x+s*u*.011*h+s*.002*h,y=.947*h+.0028*h*(1-u*u)-(s*u>0?.001*h*u*s:0);bp.push(V3(x,y,rz*Math.sqrt(Math.max(.05,1-(x/rx)**2))*1.02-.0004*h))}
+   const bt=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bp),24,(F?.0009:.0014)*h,6),browM);bt.scale.z=1;root.add(bt);
+   const ear=ell(.0045*h,.015*h,.009*h,skin);ear.position.set(s*.052*h*.86,.925*h,-.004*h);ear.rotation.y=s*.35;root.add(ear);const lobe=ell(.0035*h,.004*h,.004*h,skin);lobe.position.set(s*.052*h*.87,.913*h,-.002*h);root.add(lobe)}
+  const bridge=ell(.0055*h,.017*h,.0065*h,skin);bridge.position.set(0,.926*h,zf*.95);bridge.rotation.x=-.22;root.add(bridge);
+  const tip=ell(.0068*h,.0062*h,.0066*h,skin);tip.position.set(0,.913*h,zf+.0062*h);root.add(tip);
+  for(const s of[-1,1]){const wg=ell(.0042*h,.0042*h,.0042*h,skin);wg.position.set(s*.0068*h,.9105*h,zf+.0028*h);root.add(wg);const nh=ell(.0018*h,.001*h,.0025*h,new THREE.MeshStandardMaterial({color:C3(S.skin).multiplyScalar(.35)}));nh.position.set(s*.0033*h,.9065*h,zf+.0048*h);root.add(nh)}
+  const lipC=C3(S.skin).lerp(C3(F?'#b4535f':'#a5655f'),F?.45:.3),lipM=new THREE.MeshPhysicalMaterial({color:lipC,roughness:.4,clearcoat:F?.4:.15});
+  const ul=ell(.0128*h,(F?.0036:.003)*h,.0052*h,lipM);ul.position.set(0,.8948*h,zf*.925);root.add(ul);const ll=ell(.0118*h,(F?.0046:.0039)*h,.0058*h,lipM);ll.position.set(0,.8885*h,zf*.915);root.add(ll);
+  const ml=[];for(let i=0;i<=10;i++){const u=lerp(-1,1,i/10);ml.push(V3(u*.0125*h,.8918*h+.0008*h*Math.abs(u),zf*.925+.0045*h-.003*h*u*u))}root.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ml),16,.0005*h,5),new THREE.MeshBasicMaterial({color:lipC.clone().multiplyScalar(.45)})));
   const hs=S.hair||'short';if(hs!=='none'){const hf={pattern:'solid',base:S.hairColor||'#2b1d14',secondary:S.hairColor||'#2b1d14',accent:'#000000',scale:'fine',texture:'fuzzy',sheen:'satin'},hm=fabMat(hf);hm.roughness=.5;
    const cap=(k,th,tilt)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,48,24,0,Math.PI*2,0,th),hm);m.scale.set(.0505*h*k,.077*h*k,.0595*h*k);m.rotation.x=tilt;m.position.set(0,.933*h,-.002*h);root.add(m);return m};
    const R0=.0535*h;if(hs==='buzz')cap(1,Math.PI*.44,-.25);
@@ -526,19 +558,38 @@ function build(){if(!R3.root)return;const root=R3.root;
  const thR=cm(b.hips*.58)/(2*Math.PI),knR=cm(.215*b.h*Math.sqrt(b.bf))/(2*Math.PI),caR=cm(.21*b.h*Math.pow(b.bf,.7))/(2*Math.PI),anR=cm(.13*b.h)/(2*Math.PI);
  const legX=hipA*.5,midY=Math.min(.4*h,L.crotch-.04*h);
  const leg=sampler([[.004,.022*h],[anR,.035*h],[anR*1.15,.08*h],[caR,.19*h],[knR,.285*h],[thR*.88,midY],[thR,L.crotch],[thR*.88,L.crotch+.04*h]],120);
- LB=grid(leg,h);LU=LB.slice();
- const lp=[];for(let i=0;i<=90;i++){const y=lerp(.022*h,L.crotch+.04*h,i/90);lp.push([Math.max(.004,leg(y)),y])}
+ const lBump=(t,y)=>.07*G2(t,y,0,.285*h,.45,.016*h)+.1*G2(t,y,Math.PI,.205*h,.75,.05*h)+.04*G2(t,y,0,L.crotch-.09*h,.6,.07*h)-.025*G2(t,y,Math.PI,.272*h,.45,.01*h)+.06*G2(t,y,0,.045*h,1.6,.006*h);
+ LB=cover(leg,lBump,h);LU=LB.slice();
+ const lp=[];for(let i=0;i<=110;i++){const y=lerp(.022*h,L.crotch+.04*h,i/110);lp.push([Math.max(.004,leg(y)),y])}
  const ftL=cm(b.foot),fw=.058*h,feet=[];
- for(const s of[-1,1]){const m=lathe(lp,skin,1,40);m.position.x=s*legX;root.add(m);const ft=ell(fw/2,.021*h,ftL/2,skin);ft.position.set(s*legX,.021*h,ftL*.26);root.add(ft);feet.push(ft)}
- const upR=cm(.17*b.h*b.bf)/(2*Math.PI),wrR=cm(.095*b.h)/(2*Math.PI);
+ for(const s of[-1,1]){const m=lathe(lp,skin,1,56);deform(m.geometry,lBump);m.position.x=s*legX;root.add(m);
+  const fg=new THREE.Group();fg.position.set(s*legX,0,0);root.add(fg);feet.push(fg);
+  const sole=ell(fw*.46,.019*h,ftL*.4,skin);sole.position.set(-s*.003,.019*h,ftL*.2);fg.add(sole);const heel=ell(fw*.36,.022*h,ftL*.16,skin);heel.position.set(0,.022*h,-ftL*.12);fg.add(heel);
+  const instep=ell(fw*.34,.016*h,ftL*.22,skin);instep.position.set(-s*.004,.034*h,ftL*.08);fg.add(instep);
+  for(const t of[0,1]){const ab=ell(.006*h*.6,.007*h*.6,.006*h*.6,skin);ab.position.set((t?-1:1)*s*anR*1.05,.045*h,-.002*h);fg.add(ab)}
+  const toes=[[-.42,.62,.0105],[-.18,.6,.0078],[0,.57,.0072],[.17,.535,.0068],[.32,.49,.0062]];for(const[tx,tz,tr]of toes){const toe=ell(tr*h*.62,tr*h*.55,tr*h*.75,skin);toe.position.set(s*tx*fw*.95,.011*h,ftL*tz);fg.add(toe);
+   const nail=ell(tr*h*.42,tr*h*.12,tr*h*.4,new THREE.MeshPhysicalMaterial({color:skinC.clone().lerp(C3('#f2d6cf'),.45),roughness:.3,clearcoat:.6}));nail.position.copy(toe.position).add(V3(0,tr*h*.45,tr*h*.25));fg.add(nail)}}
+ const upR=cm((F?.155:.17)*b.h*b.bf)/(2*Math.PI),wrR=cm((F?.088:.095)*b.h)/(2*Math.PI);
  const arm=sampler([[.004,-.37*h],[wrR,-.355*h],[upR*.8,-.27*h],[upR*.76,-.2*h],[upR,-.1*h],[upR*1.04,-.02*h],[upR*.9,.01*h]],90);
- const AL=.42*h;AB=grid(d=>arm(-d),AL);AU=AB.slice();
- const ap=[];for(let i=0;i<=70;i++){const y=lerp(-.37*h,.01*h,i/70);ap.push([Math.max(.004,arm(y)),y])}
- const arms=[];for(const s of[-1,1]){const g=new THREE.Group();g.position.set(s*(shA-upR*.8),L.shoulder-.025*h,0);g.rotation.z=s*.16;g.userData.s=s;g.add(lathe(ap,skin,1,40));
-  g.add(ell(upR*1.1,upR*1.1,upR*1.1,skin));const hd=ell(wrR*1.25,.048*h,wrR*.65,skin);hd.position.y=-.405*h;g.add(hd);root.add(g);arms.push(g)}
- const bodyC=y=>gi(TB,y,h)*K*100,col=e=>C3(ZC[e]);
+ const aBump=(t,y)=>{const d=-y;return(F?.04:.075)*G2(t,d,0,.1*h,.55,.035*h)+(F?.03:.045)*G2(t,d,Math.PI,.09*h,.6,.04*h)+.06*G2(t,d,Math.PI,.195*h,.3,.01*h)+.035*G2(t,d,.4,.245*h,.6,.03*h)};
+ const AL=.42*h;AB=cover(d=>arm(-d),aBump,AL,d=>-d);AU=AB.slice();
+ const ap=[];for(let i=0;i<=80;i++){const y=lerp(-.37*h,.01*h,i/80);ap.push([Math.max(.004,arm(y)),y])}
+ const nailM=new THREE.MeshPhysicalMaterial({color:skinC.clone().lerp(C3('#f2d6cf'),.45),roughness:.3,clearcoat:.6});
+ const arms=[];for(const s of[-1,1]){const g=new THREE.Group();g.position.set(s*(shA-upR*.8),L.shoulder-.025*h,0);g.rotation.z=s*.16;g.userData.s=s;const am=lathe(ap,skin,1,56);deform(am.geometry,aBump);g.add(am);
+  g.add(Object.assign(ell(upR*1.18,upR*1.2,upR*1.1,skin),{}));
+  // hand: palm faces the thigh, fingers curl gently toward it
+  const hy=-.372*h,palm=ell(wrR*.62,.026*h,wrR*1.28,skin);palm.position.set(-s*wrR*.08,hy-.018*h,0);g.add(palm);
+  const fl=F?.93:1,fr=(F?.0042:.0052)*h*.62,fing=[[.42,.043],[.14,.047],[-.14,.045],[-.4,.036]];
+  for(const[zf2,len]of fing){const z0=zf2*wrR*2.3,L0=len*h*fl,base=V3(-s*wrR*.05,hy-.04*h,z0),pts=[base,base.clone().add(V3(-s*.003,-L0*.45,0)),base.clone().add(V3(-s*.009,-L0*.8,0)),base.clone().add(V3(-s*.016,-L0,0))];
+   g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),16,fr,10),skin));const tp2=new THREE.Mesh(new THREE.SphereGeometry(fr,12,10),skin);tp2.position.copy(pts[3]);g.add(tp2);
+   const nl=ell(fr*.8,fr*1.3,fr*.5,nailM);nl.position.copy(pts[3]).add(V3(s*fr*.7,fr*.6,0));nl.rotation.z=s*.3;g.add(nl);
+   for(const k of[1,2]){const kn=new THREE.Mesh(new THREE.SphereGeometry(fr*1.06,10,8),skin);kn.position.copy(pts[k]);g.add(kn)}}
+  const tb=V3(-s*wrR*.55,hy-.012*h,wrR*1.0),tpts=[tb,tb.clone().add(V3(-s*.01,-.018*h,.006)),tb.clone().add(V3(-s*.017,-.034*h,.008))];g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tpts),12,fr*1.15,10),skin));
+  const tt=new THREE.Mesh(new THREE.SphereGeometry(fr*1.15,12,10),skin);tt.position.copy(tpts[2]);g.add(tt);
+  root.add(g);arms.push(g)}
+ const bodyC=y=>gi(TBp,y,h)*K*100,col=e=>C3(ZC[e]);
  const legCover=y=>y<L.crotch?Math.max((legX+gi(LU,y,h))*1.06,gi(LU,y,h)*1.45):0;
- const V3=(x,y,z)=>new THREE.Vector3(x,y,z),darkHex=(hex,k=.72)=>'#'+new THREE.Color(hex).multiplyScalar(k).getHexString();
+ const darkHex=(hex,k=.72)=>'#'+new THREE.Color(hex).multiplyScalar(k).getHexString();
  // shared detail materials and helpers
  const box=new THREE.BoxGeometry(1,1,1),MC={};const smat=hex=>MC[hex]||(MC[hex]=new THREE.MeshStandardMaterial({color:C3(hex),roughness:.7}));
  const metal=new THREE.MeshStandardMaterial({color:C3('#b7b2a8'),metalness:.85,roughness:.32}),copper=new THREE.MeshStandardMaterial({color:C3('#b87333'),metalness:.85,roughness:.35});
@@ -739,6 +790,9 @@ function build(){if(!R3.root)return;const root=R3.root;
    if(st==='boot'){const bp=[];for(let i=0;i<=12;i++){const y=lerp(soleH+Hs(open*.5)*.8,.15*h,i/12);bp.push([Math.max(gi(LU,y,h),gi(LB,y,h))*1.22+.005,y])}const shm=glathe(bp,{mat:upM,tile:T,zs:1,seg:48});shm.position.set(0,0,-z0+0);G.add(shm);rim(path(t=>V3(Math.sin(t)*(bp[12][0]+.001),bp[12][1],Math.cos(t)*(bp[12][0]+.001)-z0),0,Math.PI*2,40),sp.fabric,G,.004,true)}}
   if(st!=='sandal')for(const ft of feet)ft.visible=false}
  const o=outfit();
+ {const uf={pattern:'solid',base:'#d8d2c8',secondary:'#d8d2c8',accent:'#d8d2c8',scale:'fine',texture:'jersey',sheen:'matte'},um=()=>fabMat(uf);
+  if(!o.bottom&&!o.dress){const pts=[];for(let i=0;i<=24;i++){const y=lerp(L.crotch-.02*h,L.hip+.03*h,i/24);pts.push([Math.max(.004,gi(TU,y,h)*1.012+.0015)*(y<L.crotch?Math.sqrt(clamp((y-(L.crotch-.02*h))/(.02*h),0,1)):1),y])}root.add(glathe(pts,{mat:um(),tile:.08,seg:96}))}
+  if(F&&!o.top&&!o.dress&&!o.outer){const pts=[];for(let i=0;i<=16;i++){const y=lerp(L.chest-.045*h,L.chest+.03*h,i/16);pts.push([gi(TU,y,h)*1.01+.0015,y])}root.add(glathe(pts,{mat:um(),tile:.08,seg:96}))}}
  const mark=(n0,top,bot,amt)=>{if(heat||amt<=0)return;for(let i=n0;i<root.children.length;i++)root.children[i].traverse(m=>{if(m.isMesh)m.material=Array.isArray(m.material)?m.material.map(q=>swingPatch(q,top,bot,amt)):swingPatch(m.material,top,bot,amt)})};
  let n0=root.children.length;if(o.bottom){bottomPiece(o.bottom);if(o.bottom.cat==='skirt')mark(n0,L.hip,L.hip-.5*h,1)}
  n0=root.children.length;if(o.dress){topPiece(o.dress,2);mark(n0,L.waist,L.waist-.6*h,1)}else if(o.top)topPiece(o.top,2);
@@ -772,14 +826,16 @@ function renderBody(){const I=imp(),b=B(),ft=Math.floor(S.h/2.54/12),inch=Math.r
  <label class="fld"><span>Weight</span><div class="pair"><input id="wt" type="number" inputmode="decimal" value="${I?Math.round(S.w*2.2046):Math.round(S.w)}"><em>${I?'lb':'kg'}</em></div></label></div>
  <h3>Tape-measure details <small>optional; blank fields show our estimate</small></h3>
  <div class="grid3">${Object.keys(BL).map(k=>`<label class="fld"><span>${BL[k]}</span><div class="pair"><input data-m="${k}" type="number" inputmode="decimal" step="0.1" value="${S[k]?dv(S[k]):''}" placeholder="${dv(b.est[k])}"><em>${un()}</em></div></label>`).join('')}</div>`;
+ $('#bodyForm').insertAdjacentHTML('afterbegin',`<h3 style="margin-top:0">Body type</h3><div class="seg" id="frameSeg" style="margin-bottom:16px"><button data-frame="m" class="${S.frame!=='f'?'on':''}">Masculine</button><button data-frame="f" class="${S.frame==='f'?'on':''}">Feminine</button></div>`);
  {const lp=S.lenPref||{},opts=w=>`<option value="">No preference</option>${Object.keys(LINES).map(k=>`<option value="${k}" ${w===k?'selected':''}>${LINES[k]}</option>`).join('')}`,tip=k=>lp[k]?`Look for a length of about <b>${dv(lenForLine(lp[k],b))} ${un()}</b> from the top of the shoulder (the "back length" or "body length" on size charts).`:'';
   $('#bodyForm').insertAdjacentHTML('beforeend',`<h3>Your proportions <small>where you like things to end</small></h3><div class="grid2"><label class="fld"><span>Jackets and coats</span><select data-lp="outer">${opts(lp.outer)}</select><small class="note" style="font-weight:400">${tip('outer')}</small></label><label class="fld"><span>Tops and shirts</span><select data-lp="top">${opts(lp.top)}</select><small class="note" style="font-weight:400">${tip('top')}</small></label></div>
   <p class="note" style="margin:6px 0 0">Size picks favour these lengths, the report says how far each piece lands from your line, and Tape lines marks it on the model.</p>`)}
  $('#bodyForm').insertAdjacentHTML('beforeend',`<h3>Hair</h3><div class="seg" id="hairSeg">${['none','buzz','short','curly','bun','long'].map(k=>`<button data-hair="${k}" class="${(S.hair||'short')===k?'on':''}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>
- <div class="sw" style="margin-top:10px">${['#111111','#2b1d14','#5a3a22','#8a5a32','#c9a26b','#a7a7a7','#8e2f1f'].map(c=>`<button data-hc="${c}" class="${c===S.hairColor?'on':''}" style="background:${c}" aria-label="Hair colour ${c}"></button>`).join('')}</div>`);
+ <h3>Eyes</h3><div class="sw">${['#4a2f1c','#7a4f2a','#5d6b3a','#3f6e8c','#6f8fa8','#55595e'].map(c=>`<button data-eye="${c}" class="${c===(S.eyes||'#4a2f1c')?'on':''}" style="background:${c}" aria-label="Eye colour ${c}"></button>`).join('')}</div>
+ <h3>Hair colour</h3><div class="sw" style="margin-top:10px">${['#111111','#2b1d14','#5a3a22','#8a5a32','#c9a26b','#a7a7a7','#8e2f1f'].map(c=>`<button data-hc="${c}" class="${c===S.hairColor?'on':''}" style="background:${c}" aria-label="Hair colour ${c}"></button>`).join('')}</div>`);
  $$('#fitSeg button').forEach(x=>x.classList.toggle('on',x.dataset.f===S.fit));
  $('#skinSw').innerHTML=SKINS.map(c=>`<button data-c="${c}" class="${c===S.skin?'on':''}" style="background:${c}" aria-label="Skin tone ${c}"></button>`).join('')}
-$('#bodyForm').addEventListener('click',e=>{const hr=e.target.closest('[data-hair]'),hc=e.target.closest('[data-hc]');if(hr||hc){if(hr)S.hair=hr.dataset.hair;if(hc)S.hairColor=hc.dataset.hc;renderBody();refresh();return}const u=e.target.closest('[data-u]');if(!u)return;S.units=u.dataset.u;renderBody();renderProduct();renderCloset();save()});
+$('#bodyForm').addEventListener('click',e=>{const hr=e.target.closest('[data-hair]'),hc=e.target.closest('[data-hc]'),fr=e.target.closest('[data-frame]'),ey=e.target.closest('[data-eye]');if(hr||hc||fr||ey){if(hr)S.hair=hr.dataset.hair;if(hc)S.hairColor=hc.dataset.hc;if(fr){S.frame=fr.dataset.frame;if(!S.hairSet)S.hair=S.frame==='f'?'long':'short'}if(hr)S.hairSet=1;if(ey)S.eyes=ey.dataset.eye;renderProduct();renderBody();refresh();return}const u=e.target.closest('[data-u]');if(!u)return;S.units=u.dataset.u;renderBody();renderProduct();renderCloset();save()});
 $('#bodyForm').addEventListener('change',e=>{const t=e.target;if(t.dataset.lp){S.lenPref={...(S.lenPref||{}),[t.dataset.lp]:t.value||null};renderBody();renderProduct();refresh(1)}});
 $('#bodyForm').addEventListener('input',e=>{const t=e.target,v=parseFloat(t.value);
  if(t.id==='hft'||t.id==='hin'){const f=parseFloat($('#hft').value)||0,i=parseFloat($('#hin').value)||0,cm=(f*12+i)*2.54;if(cm>120&&cm<230)S.h=cm}
