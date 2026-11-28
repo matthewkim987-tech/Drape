@@ -24,6 +24,7 @@ Drape is a virtual fitting room for online shopping. You build a 3D model of you
   - contrast stripes and ribbing
 - Reads the brand's size chart, including ranges like "38–40", and recommends a size, with a "Why this size" breakdown.
 - **How do you want to wear it?** Pick slim, regular, boxy, oversized, longer or cropped, and Drape shows which size gives that look.
+- **Outfit proportions slider:** drag the top-to-legs split (for example 40% top / 60% legs). Drape picks the size that lands closest, puts it on your model and draws a red dashed line where it should end. If no size gets there, it says how far off the closest is, and **Preview the exact length** shows the piece cut to your split.
 - **Fit map** colours the garment by tightness. **Tape lines** show where you're measured and where your preferred hem line sits.
 - If you know your size in a brand, **Fit my model to it** adjusts your measurements to match.
 

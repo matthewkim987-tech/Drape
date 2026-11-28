@@ -286,7 +286,7 @@ const PRESETS=[
   spec:{neckline:'collar',collar:'lapel',closure:'buttons',buttons:3,sleeve:'long',pockets:'side',fabric:{pattern:'solid',base:'#6f5a46',texture:'fuzzy'},trim:'#2b2520'}},
  {name:'Court sneakers',cat:'shoes',units:'cm',type:'garment',flat:false,sizes:[{s:'US 8',foot:26},{s:'US 9',foot:27},{s:'US 10',foot:28},{s:'US 11',foot:29}],
   spec:{shoe:'sneaker',fabric:{pattern:'solid',base:'#f4f4f2',texture:'leather',sheen:'leather'},trim:'#e3d9c6'}}];
-const mkPreset=i=>{const p=JSON.parse(JSON.stringify(PRESETS[i]));return{...p,want:null,spec:cleanSpec(p.spec,p.cat),color:p.spec.fabric.base,url:'',sel:1,on:true,shots:[],text:'',thumb:null,desc:null}};
+const mkPreset=i=>{const p=JSON.parse(JSON.stringify(PRESETS[i]));return{...p,want:null,propT:null,exactLen:false,spec:cleanSpec(p.spec,p.cat),color:p.spec.fabric.base,url:'',sel:1,on:true,shots:[],text:'',thumb:null,desc:null}};
 const uid=()=>Math.random().toString(36).slice(2,9);
 const SAMPLE=[['Black trousers','bottom',{leg:'straight',fabric:{base:'#222222',texture:'twill'}}],['Light-wash jeans','bottom',{leg:'slim',pockets:'jeans',fabric:{pattern:'denim',base:'#7f9dc2',secondary:'#eef0f3',texture:'twill'},trim:'#c8892d'}],
  ['Olive chinos','bottom',{leg:'tapered',fabric:{base:'#6b7048',texture:'twill'}}],['Grey crewneck','top',{sleeve:'long',cuff:'ribbed',hem:'ribbed',fabric:{pattern:'heather',base:'#9a9a9a',secondary:'#c9c9c9',texture:'ribbed'}}],
@@ -347,7 +347,7 @@ function analyze(g0,b,want){const g=fillG({...g0},b),L=lm(b),R=[],c=g.cat,wt=wan
  return{rows:R,score:sc,g}}
 
 /* ---------- outfit state ---------- */
-function curItem(id){if(id==='P'){const r=P.sizes[P.sel];return r?{...garment(r,P),prod:1}:null}const c=C.find(x=>x.id===id);if(!c)return null;const row=c.chart&&c.chart.sizes[c.own];if(row)return garment(row,{cat:c.cat,spec:c.spec,...c.chart});return{cat:c.cat,color:c.spec.fabric.base,spec:c.spec}}
+function curItem(id){if(id==='P'){const r=P.sizes[P.sel];if(!r)return null;const g={...garment(r,P),prod:1};if(P.propT&&P.exactLen&&['top','outer','dress'].includes(P.cat)){const L=lm(B());g.length=lenTo(L.shoulder*(1-P.propT),L)}return g}const c=C.find(x=>x.id===id);if(!c)return null;const row=c.chart&&c.chart.sizes[c.own];if(row)return garment(row,{cat:c.cat,spec:c.spec,...c.chart});return{cat:c.cat,color:c.spec.fabric.base,spec:c.spec}}
 function slots(){const s={...W};if(P.on&&P.sizes[P.sel]){const sl=CATS[P.cat].slot;if(sl==='dress'){s.top=s.bottom=null}else if(sl==='top'||sl==='bottom')s.dress=null;s[sl]='P'}return s}
 function outfit(){const s=slots(),o={};for(const k of['bottom','dress','top','outer','shoes'])o[k]=s[k]?curItem(s[k]):null;return o}
 
@@ -798,6 +798,7 @@ function build(){if(!R3.root)return;const root=R3.root;
  n0=root.children.length;if(o.dress){topPiece(o.dress,2);mark(n0,L.waist,L.waist-.6*h,1)}else if(o.top)topPiece(o.top,2);
  n0=root.children.length;if(o.outer){topPiece(o.outer,3);const gl=fillG({...o.outer},b);if(hemAt(gl.length,L)<L.crotch)mark(n0,L.hip,L.hip-.55*h,.75)}
  if(o.shoes)shoePiece(o.shoes);
+ {const blk=o.dress||o.top||o.outer;if(P.propT&&blk&&blk.prod&&!heat){const y=L.shoulder*(1-P.propT),a=Math.max(gi(TU,y,h),legCover(y))+.014,n=56,im=new THREE.InstancedMesh(box,new THREE.MeshBasicMaterial({color:'#d1242f'}),n),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),X=V3(1,0,0);for(let i=0;i<n;i++){const t=(i+.25)/n*Math.PI*2,p2=V3(Math.sin(t)*a,y,Math.cos(t)*a*.75),tg=V3(Math.cos(t),0,-Math.sin(t)*.75).normalize();q.setFromUnitVectors(X,tg);m4.compose(p2,q,V3(.018,.004,.004));im.setMatrixAt(i,m4)}im.userData.ns=1;root.add(im)}}
  if(V.tape){const pk=o.outer?'outer':o.top?'top':null,pw=pk&&prefFor(pk);if(pw){const y=lineY(pw,L),a=gi(TU,y,h)+.012,n=48,im=new THREE.InstancedMesh(box,new THREE.MeshBasicMaterial({color:'#d1242f'}),n),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),X=V3(1,0,0);for(let i=0;i<n;i++){const t=(i+.25)/n*Math.PI*2,p2=V3(Math.sin(t)*a,y,Math.cos(t)*a*.75),tg=V3(Math.cos(t),0,-Math.sin(t)*.75).normalize();q.setFromUnitVectors(X,tg);m4.compose(p2,q,V3(.018,.004,.004));im.setMatrixAt(i,m4)}root.add(im)}}
  if(V.tape){const tm=new THREE.MeshBasicMaterial({color:'#f2c230'});for(const y of[L.chest,L.waist,L.hip]){const a=gi(TU,y,h)+.008,pts=[];for(let i=0;i<64;i++){const t=i/64*Math.PI*2;pts.push(new THREE.Vector3(Math.sin(t)*a,y,Math.cos(t)*a*.75))}
   root.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,true),96,.0035,6,true),tm))}}
@@ -994,7 +995,7 @@ async function readProduct(){if(!P.shots.length&&!(P.text||'').trim()){readState
   P.spec=cleanSpec(r.style,P.cat,defSpec(P.cat));await applyVisuals(r,P.shots.map(x=>x.src),P.spec);P.color=P.spec.fabric.base;
   const ch=r.chart||{},pc=parseChart(ch);if(pc){Object.assign(P,pc);if(hasRanges(P))P.type='body';P.sel=Math.min(Math.floor((P.sizes.length-1)/2),P.sizes.length-1)}
   const ix=Number.isInteger(r.photo_index)&&P.shots[r.photo_index]?r.photo_index:0;if(P.shots[ix])P.thumb=await mini(P.shots[ix].src);
-  P.want=null;P.desc={summary:String(r.summary||'').slice(0,240),notes:String(r.fit_notes||'').slice(0,80)};P.on=true;
+  P.want=null;P.propT=null;P.exactLen=false;P.desc={summary:String(r.summary||'').slice(0,240),notes:String(r.fit_notes||'').slice(0,80)};P.on=true;
   readState={busy:false,bad:false,msg:ch.sizes?.length?`Built it from the photos with ${P.spec.decals.length} logo${P.spec.decals.length===1?'':'s'} and read ${P.sizes.length} sizes. Check them against the site.`:'Built it from the photos, but no size chart was found. Add a screenshot of the size chart and read again.'}}
  catch(e){readState={busy:false,bad:true,msg:(ERRTXT[e&&e.code]||'Claude could not finish reading. Press Read again.')+(e&&e.code?` (${e.code})`:'')}}
  renderProduct();refresh(1);if(!readState.bad)setTimeout(()=>$('#report')?.scrollIntoView({behavior:'smooth',block:'start'}),200)}
@@ -1068,13 +1069,21 @@ function fitRow(r){if(r.t)return`<div class="fr"><b>${esc(r.z)}</b><span class="
  const pos=r.shoe?clamp((r.e+1)/5*100,0,100):clamp((r.e+8)/36*100,0,100),a=Math.abs(r.e);
  const v=r.shoe?(r.e<0?`${dv(a)} ${un()} too short`:`${dv(a)} ${un()} toe room`):(r.e<0?`${dv(a)} ${un()} too small`:`+${dv(a)} ${un()} room`);
  return`<div class="fr"><b>${esc(r.z)}</b><div class="bar"><i style="left:${pos}%;border-color:${ZC[r.k]}"></i></div><span class="v">${v}<small style="color:${ZC[r.k]}">${r.shoe?['Too small','Tight','Just right','Roomy','Too big'][r.k]:ZL[r.k]}</small></span></div>`}
+function sizeForSplit(t){const b=B(),L=lm(b),ty=L.shoulder*(1-t);let k=0,best=1e9,hemK=0;P.sizes.forEach((r,i)=>{const g=fillG({...garment(r,P)},b),hem=hemAt(g.length,L),ch=analyze(garment(r,P),b).rows.find(x=>x.z==='Chest'),e=ch?ch.e:10,sc=Math.abs(hem-ty)*200+(e<0?60+(-e)*12:0)+Math.abs(e-10)*.2;if(sc<best){best=sc;k=i;hemK=hem}});return{k,gap:(hemK-ty)*100,ty}}
+let DRAG=false;
 function propHTML(){const o=outfit(),b=B(),L=lm(b),blk=o.dress||o.top||o.outer;if(!blk)return'';
  const g=fillG({...blk},b),hem=Math.max(.05*L.h,hemAt(g.length,L)),pct=Math.round((L.shoulder-hem)/L.shoulder*100),s=pct/100;
  const msg=o.dress?`The dress hem lands ${landing(hem,L).toLowerCase()}. One column of colour reads long; shoes close to the dress or your skin tone extend the line.`
   :s<.28?'A cropped top over long legs. High-rise bottoms keep the line clean.':s<.42?'Close to the one-third top, two-thirds leg split that reads as balanced.'
   :s<.58?'Near a 50/50 split, which cuts the figure in half. Try a front tuck, a shorter top, or high-rise bottoms.':s<.72?'Longline: about two-thirds top, one-third leg. Pair it with slim bottoms.':'A very long top. Treat it like a dress over slim bottoms.';
  const pk=o.outer?'outer':o.top?'top':null,pw=pk&&prefFor(pk);let line='';if(pw&&!o.dress){const gg=fillG({...(o.outer||o.top)},b),hy=hemAt(gg.length,L),d=(hy-lineY(pw,L))*100;line=` Your ${pk==='outer'?'jacket':'top'} line is ${LINES[pw].toLowerCase()}; this one ${Math.abs(d)<1.2?'hits it':`ends ${dv(Math.abs(d))} ${un()} ${d>0?'above':'below'} it`}.`}
- return`<h3>Outfit proportions <small>shoulder to floor</small></h3><div class="split"><div class="a" style="width:${clamp(pct,12,88)}%">${o.dress?'Dress':'Top'} ${pct}%</div><div class="b">Legs ${100-pct}%</div></div><p class="note" style="margin:0">${msg}${line}</p>`}
+ const mine=blk.prod&&['top','outer','dress'].includes(P.cat),tgt=P.propT?Math.round(P.propT*100):pct;let ctl='';
+ if(mine){const r=P.propT?sizeForSplit(P.propT):null,gapTxt=r&&Math.abs(r.gap)>1.5?` No size reaches it: the closest ends ${dv(Math.abs(r.gap))} ${un()} ${r.gap>0?'above':'below'} your line. Look for a ${r.gap>0?'longer':'shorter'} cut, or preview the exact length.`:'';
+  ctl=`<label class="fld" style="margin-top:12px"><span>Set your split: <b id="propV">${tgt}% ${o.dress?'dress':'top'} / ${100-tgt}% legs</b></span><input type="range" id="propR" min="20" max="80" value="${tgt}" style="width:100%;accent-color:var(--ink);min-height:36px" aria-label="Top to legs split, percent"></label>
+  <p class="note" id="propNote" style="margin:4px 0 0">${P.propT?`Size <b>${esc(P.sizes[P.sel]?.s||'')}</b> gets closest to ${tgt}%.${gapTxt}`:'Drag to choose how much of you the piece should cover. Drape picks the size that lands closest and shows it on your model, with a red dashed line where it should end.'}</p>
+  ${P.propT?`<div class="opts" style="margin-top:8px"><label class="chk"><input type="checkbox" id="exactLen" ${P.exactLen?'checked':''}>Preview the exact length</label><button class="btn sm" id="propReset">Reset</button></div>`:''}`}
+ else if(!o.dress&&P.on&&['bottom','shorts','skirt'].includes(P.cat))ctl='<p class="note" style="margin:6px 0 0">The split is set by your top. Try a top on to change it, or pick high-rise bottoms to lengthen your legs.</p>';
+ return`<h3>Outfit proportions <small>shoulder to floor</small></h3><div class="split" id="propBar"><div class="a" style="width:${clamp(pct,12,88)}%">${o.dress?'Dress':'Top'} ${pct}%</div><div class="b">Legs ${100-pct}%</div></div><p class="note" style="margin:0">${msg}${line}</p>${ctl}`}
 function chartLooksBody(){if(P.type!=='garment'||!['top','outer','dress'].includes(P.cat))return false;const ch=P.sizes.map(r=>parseR(r.chest)).filter(Boolean).map(q=>q.v*(P.units==='in'?2.54:1)*(P.flat?2:1));if(ch.length<2)return false;ch.sort((a,b)=>a-b);const mid=ch[(ch.length-1)>>1];return mid<106&&!P.flat}
 function calibrate(i){const r=P.sizes[i];if(!r)return;const g=garment(r,P),b=B(),z=['top','outer','dress'].includes(P.cat)?'chest':P.cat==='shoes'?'foot':'waist';
  let v;if(g.body&&g.body[z])v=(g.body[z][0]+g.body[z][1])/2;else if(g[z]!=null){const tg=z==='chest'?({slim:6,regular:10,relaxed:16}[S.fit]+(P.cat==='outer'?6:P.cat==='dress'?-4:0)):z==='foot'?1.2:3;v=g[z]-tg}
@@ -1099,6 +1108,11 @@ function renderReport(){const el=$('#report');const rows=P.sizes;renderChip();
  $('#tryRec')?.addEventListener('click',()=>{P.sel=rec;P.on=true;renderProduct();refresh(1)});
  el.querySelectorAll('[data-want]').forEach(bt=>bt.addEventListener('click',()=>{P.want=bt.dataset.want;P.sel=recFor(P.want);P.on=true;renderProduct();refresh(1)}));
  $('#toBody')?.addEventListener('click',()=>{P.type='body';renderProduct();refresh(1)});
+ $('#propR')?.addEventListener('input',e=>{DRAG=true;const v=+e.target.value;P.propT=v/100;const r=sizeForSplit(P.propT);P.sel=r.k;P.on=true;$('#propV').textContent=`${v}% top / ${100-v}% legs`;$('#propNote').innerHTML=`Size <b>${esc(P.sizes[r.k].s)}</b> gets closest to ${v}%.${Math.abs(r.gap)>1.5?` No size reaches it; the closest ends ${dv(Math.abs(r.gap))} ${un()} ${r.gap>0?'above':'below'} your line.`:''}`;
+  $$('.sizes tbody tr').forEach((tr,i)=>{tr.classList.toggle('sel',i===P.sel);const rb=tr.querySelector('[data-sel]');if(rb)rb.checked=i===P.sel});renderChip();clearTimeout(tm);tm=setTimeout(()=>build(),40)});
+ $('#propR')?.addEventListener('change',()=>{DRAG=false;refresh(1)});
+ $('#exactLen')?.addEventListener('change',e=>{P.exactLen=e.target.checked;refresh(1)});
+ $('#propReset')?.addEventListener('click',()=>{P.propT=null;P.exactLen=false;refresh(1)});
  $('#toCloset')?.addEventListener('click',e=>{const it={id:uid(),name:String(P.name||'New item').slice(0,40),cat:P.cat,spec:JSON.parse(JSON.stringify(P.spec)),color:P.spec.fabric.base,img:P.thumb||null,url:P.url||'',chart:{units:P.units,type:P.type,flat:P.flat,sizes:JSON.parse(JSON.stringify(P.sizes))},own:sel,read:1};C.unshift(it);e.target.textContent='Added to your closet';e.target.disabled=true;renderCloset();save()});
  $('#goMeasure')?.addEventListener('click',e=>{e.preventDefault();$('[data-t=body]').click();window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>$('[data-m=chest]')?.focus(),300)});
  $('#calB')?.addEventListener('click',()=>{const v=$('#usual').value;if(v!=='')calibrate(+v)})}
