@@ -237,7 +237,7 @@ const CATS={top:{l:'Top or shirt',slot:'top',f:['chest','waist','length']},outer
  bottom:{l:'Pants or jeans',slot:'bottom',f:['waist','hips','thigh','knee','opening','inseam']},shorts:{l:'Shorts',slot:'bottom',f:['waist','hips','thigh','opening','inseam']},
  skirt:{l:'Skirt',slot:'bottom',f:['waist','hips','length']},dress:{l:'Dress',slot:'dress',f:['chest','waist','hips','length']},shoes:{l:'Shoes',slot:'shoes',f:['foot']}};
 const FL={thigh:'Thigh',knee:'Knee',opening:'Leg opening',chest:'Chest',waist:'Waist',hips:'Hips',length:'Length',inseam:'Inseam',foot:'Foot length'};
-const BL={chest:'Chest',waist:'Waist',hips:'Hips',inseam:'Inseam',shoulder:'Shoulder width',foot:'Foot length'};
+const BL={chest:'Chest',waist:'Waist',hips:'Hips',thigh:'Thigh (fullest)',calf:'Calf',inseam:'Inseam',shoulder:'Shoulder width',foot:'Foot length'};
 const CIRC=['chest','waist','hips','thigh','knee','opening'];
 const EASE={top:{chest:8,waist:8,hips:8},outer:{chest:14,waist:14,hips:14},bottom:{waist:2,hips:6,thigh:6,knee:6},shorts:{waist:2,hips:6,thigh:6},skirt:{waist:2,hips:8},dress:{chest:6,waist:5,hips:7}};
 const TH={top:[0,4,12,20],bw:[-1,2,6,10],bh:[0,3,10,18]};
@@ -307,7 +307,7 @@ function save(){const o={S,P:{...P,shots:[]},C,W};try{localStorage.setItem('drap
 /* ---------- body maths ---------- */
 function B(){const h=S.h,bmi=S.w/((h/100)**2),d=bmi-22,bf=clamp(1+d*.02,.8,1.5),fe=S.frame==='f';
  const est=fe?{chest:.535*h+d*2.1,waist:.43*h+d*2.6,hips:.58*h+d*2.3,inseam:.45*h,shoulder:.232*h*(1+d*.006),foot:.148*h}:{chest:.55*h+d*2,waist:.46*h+d*2.8,hips:.555*h+d*2,inseam:.455*h,shoulder:.255*h*(1+d*.006),foot:.152*h};
- const b={h,bmi,bf,est};for(const k in est)b[k]=S[k]||est[k];b.inG=clamp(b.inseam,.38*h,.52*h);return b}
+ const b={h,bmi,bf,est};for(const k in est)b[k]=S[k]||est[k];est.thigh=b.hips*(fe?.6:.585)*Math.pow(bf,.15);est.calf=(fe?.2:.212)*h*Math.pow(bf,.55);b.thigh=S.thigh||est.thigh;b.calf=S.calf||est.calf;b.inG=clamp(b.inseam,.38*h,.52*h);return b}
 function lm(b){const h=b.h/100,crotch=b.inG/100;return{h,crotch,hip:crotch+.05*h,waist:.615*h,chest:.72*h,shoulder:.815*h}}
 const imp=()=>S.units==='imp',dv=cm=>imp()?(cm/2.54).toFixed(1):String(Math.round(cm)),un=()=>imp()?'in':'cm';
 const HPS=L=>L.shoulder+.02*L.h,DR=L=>.025*L.h;
@@ -594,14 +594,14 @@ function build(){if(!R3.root)return;const root=R3.root;
    if(hs==='curly'){const c=cap(1.14,Math.PI*.48,-.26),ps=c.geometry.attributes.position;for(let i=0;i<ps.count;i++){const x=ps.getX(i),y=ps.getY(i),z=ps.getZ(i),f=1+.06*Math.sin(x*29)*Math.sin(y*31)*Math.sin(z*27);ps.setXYZ(i,x*f,y*f,z*f)}c.geometry.computeVertexNormals()}
    if(hs==='bun'){const bn=ell(.026*h,.024*h,.026*h,hm);bn.position.set(0,.985*h,-.04*h);root.add(bn)}
    if(hs==='long'){const lp2=[];for(let i=0;i<=12;i++){const y=lerp(.95*h,.79*h,i/12);lp2.push(new THREE.Vector2(R0*1.07+(.95*h-y)*.12,y))}const lg=new THREE.LatheGeometry(lp2,40,Math.PI*.5,Math.PI);const lm=new THREE.Mesh(lg,hm);lm.position.y=0;lm.position.z=-.006*h;lm.scale.set(.95,1,.9);root.add(lm)}}}
- const thR=cm(b.hips*.58)/(2*Math.PI),knR=cm(.215*b.h*Math.sqrt(b.bf))/(2*Math.PI),caR=cm(.21*b.h*Math.pow(b.bf,.7))/(2*Math.PI),anR=cm(.13*b.h)/(2*Math.PI);
+ const thR=cm(b.thigh)/(2*Math.PI),knR=cm(Math.max(.2*b.h,b.calf*.97,b.thigh*.64))/(2*Math.PI),caR=cm(b.calf)/(2*Math.PI),anR=cm(.13*b.h)/(2*Math.PI);
  const legX=hipA*.5,midY=Math.min(.4*h,L.crotch-.04*h);
- const leg=sampler([[.004,.022*h],[anR,.035*h],[anR*1.15,.08*h],[caR,.19*h],[knR,.285*h],[thR*.88,midY],[thR,L.crotch],[thR*.88,L.crotch+.04*h]],120);
+ const leg=sampler([[.004,.022*h],[anR,.035*h],[anR*1.18,.08*h],[caR*.93,.16*h],[caR,.2*h],[knR*1.02,.25*h],[knR,.285*h],[thR*.76,Math.min(.325*h,L.crotch-.12*h)],[thR*.9,L.crotch-.085*h],[thR*.975,L.crotch-.04*h],[thR,L.crotch],[thR*.9,L.crotch+.04*h]],120);
  const lBump=(t,y)=>.07*G2(t,y,0,.285*h,.45,.016*h)+.1*G2(t,y,Math.PI,.205*h,.75,.05*h)+.04*G2(t,y,0,L.crotch-.09*h,.6,.07*h)-.025*G2(t,y,Math.PI,.272*h,.45,.01*h)+.06*G2(t,y,0,.045*h,1.6,.006*h);
- LB=cover(leg,lBump,h);LU=LB.slice();
+ LB=cover(leg,(t,y)=>lBump(t,y)+.06*G2(t,y,1.35,L.crotch-.1*h,.55,.07*h)+.03*G2(t,y,1.9,.215*h,.5,.035*h),h);LU=LB.slice();
  const lp=[];for(let i=0;i<=110;i++){const y=lerp(.022*h,L.crotch+.04*h,i/110);lp.push([Math.max(.004,leg(y)),y])}
  const ftL=cm(b.foot),fw=.058*h,feet=[];
- for(const s of[-1,1]){const m=lathe(lp,skin,1,56);deform(m.geometry,lBump);m.position.x=s*legX;root.add(m);
+ for(const s of[-1,1]){const m=lathe(lp,skin,1,56);deform(m.geometry,(t,y)=>lBump(t,y)+.06*G2(t,y,s*1.35,L.crotch-.1*h,.55,.07*h)+.03*G2(t,y,-s*1.9,.215*h,.5,.035*h)-.02*G2(t,y,-s*1.6,L.crotch-.03*h,.5,.03*h));m.position.x=s*legX;root.add(m);
   const fg=new THREE.Group();fg.position.set(s*legX,0,0);root.add(fg);feet.push(fg);
   const sole=ell(fw*.46,.019*h,ftL*.4,skin);sole.position.set(-s*.003,.019*h,ftL*.2);fg.add(sole);const heel=ell(fw*.36,.022*h,ftL*.16,skin);heel.position.set(0,.022*h,-ftL*.12);fg.add(heel);
   const instep=ell(fw*.34,.016*h,ftL*.22,skin);instep.position.set(-s*.004,.034*h,ftL*.08);fg.add(instep);
@@ -744,7 +744,7 @@ function topPiece(g0,layer){const W0=WXF;try{topPiece0(g0,layer)}finally{WXF=W0}
    rim(path(t=>S2(t,hem,.0006),-Math.PI,Math.PI,140),f,root,.0022);stitches(path(t=>S2(t,hem+.016,.0018),-Math.PI,Math.PI,160),darkHex(f.base,.86));for(const s of[-1,1])seam(path(y=>S2(s*Math.PI/2,y,.0008),hem+.004,top-.03*h,30),dk);return}
   const legS=g.cat==='shorts'&&['balloon','flare','bootcut'].includes(sp.leg)?'wide':sp.leg,drop=({baggy:.035,balloon:.028,wide:.012,relaxed:.008}[legS]||0)*h,LC=L.crotch-drop;
   const Cg=y=>y>=L.hip?lerp(g.hips,g.waist,(y-L.hip)/(top-L.hip)):lerp(g.hips*.96,g.hips,clamp((y-LC)/(L.hip-LC),0,1));
-  const hem=Math.max(.028*h,LC-cm(g.inseam)),bTh=b.hips*.58;
+  const hem=Math.max(.028*h,LC-cm(g.inseam)),bTh=b.thigh;
   // leg template: thigh, knee and hem as multiples of a thigh circumference (cm); chart values win
   const T={skinny:[1.04,.9,.62],slim:[1.1,.84,.66],straight:[1.14,.9,.82],tapered:[1.14,.82,.6],relaxed:[1.2,1.0,.92],bootcut:[1.12,.84,.9],wide:[1.3,1.25,1.3],baggy:[1.42,1.35,1.3],balloon:[1.42,1.5,.78],flare:[1.12,.8,1.25]}[legS]||[1.14,.9,.82];
   const thC=g.thigh||Math.max(bTh*T[0],g.hips*.6*(T[0]/1.14)),knC=g.knee||thC*T[1]/T[0],opC=g.opening||(g.cat==='shorts'?thC*.96:thC*T[2]/T[0]);
