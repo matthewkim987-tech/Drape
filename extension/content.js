@@ -130,8 +130,15 @@
     }
     const sel = $$('select').find((s) => /size/i.test(s.name + s.id + (s.getAttribute('aria-label') || '')));
     if (sel) return [...sel.options].map((o) => clean(o.textContent)).filter((t) => t && !/select|choose/i.test(t)).slice(0, 12);
+    const okLab = (t) => t && t.length <= 16 && /\d|^(XXS|XS|S|M|L|XL|XXL|XXXL|[2-5]XL)$/i.test(t) && !/select|choose|guide|chart/i.test(t);
     const fs = $$('fieldset').find((f) => /size/i.test(clean((f.querySelector('legend') || {}).textContent)));
-    if (fs) return $$('label,button', fs).map((b) => clean(b.textContent)).filter((t) => t && t.length < 8).slice(0, 12);
+    if (fs) { const v = $$('label,button', fs).map((b) => clean(b.textContent)).filter(okLab); if (v.length) return [...new Set(v)].slice(0, 30); }
+    // radio buttons named for size (common on shoe sites)
+    const radios = $$('input[type="radio"]').filter((r) => /size/i.test(r.name + r.id));
+    if (radios.length) { const v = radios.map((r) => clean((r.id && document.querySelector(`label[for="${CSS.escape(r.id)}"]`) || r.closest('label') || {}).textContent || r.value)).filter(okLab); if (v.length) return [...new Set(v)].slice(0, 30); }
+    // any group of short size buttons inside a container labelled as size
+    const box = $$('[class*="size" i],[id*="size" i],[data-testid*="size" i],[aria-label*="size" i]').find((el) => { const k = $$('button,label,li,a,[role="radio"],[role="option"]', el).filter((b) => okLab(clean(b.textContent))); return k.length >= 3 && k.length <= 40; });
+    if (box) return [...new Set($$('button,label,li,a,[role="radio"],[role="option"]', box).map((b) => clean(b.textContent)).filter(okLab))].slice(0, 30);
     return [];
   }
 
