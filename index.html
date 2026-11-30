@@ -436,7 +436,7 @@ function fabTex(f){const usePh=!!(f.photo&&f.usePhoto!==false),phIm=usePh?getImg
  const e=dd=>Math.max(0,1-dd*dd);const [wr,wg,wb]=hexRGB(f.secondary||'#ffffff');
  for(let yy=0;yy<N;yy++)for(let xx=0;xx<N;xx++){let h=.5,mod=1;const i=yy*N+xx,o=i*4;
   if(tex==='smooth'||tex==='satin'){h=.5+.18*Math.sin(2*Math.PI*xx/pPl)*Math.sin(2*Math.PI*yy/pPl)+.12*(n3(xx,yy)-.5);mod=.94+.12*h}
-  else if(tex==='twill'){h=.5+.4*Math.sin(2*Math.PI*(xx+yy)/pTw)+.1*(n3(xx,yy)-.5);mod=.9+.2*h}
+  else if(tex==='twill'){h=.5+.4*Math.sin(2*Math.PI*(xx+yy)/pTw)+.1*(n3(xx,yy)-.5);mod=.975+.05*h}
   else if(tex==='denim'){const ph=((xx+yy)%pTw)/pTw,warp=ph<.62;h=warp?.75:.25;h+=.1*(n3(xx,yy)-.5);const sl=.85+.3*slub(xx,yy*.15)+.1*(n1(xx,yy)-.5);
    if(warp){d[o]*=sl;d[o+1]*=sl;d[o+2]*=sl}else{d[o]=lerp(d[o],wr,.55);d[o+1]=lerp(d[o+1],wg,.55);d[o+2]=lerp(d[o+2],wb,.55)}mod=1}
   else if(tex==='jersey'){const u=(xx%jw)/jw,v=(yy%jh)/jh;h=Math.max(e((u-.3+.18*(v-.5))/.2),e((u-.7-.18*(v-.5))/.2))*.85+.08*n3(xx,yy);mod=.88+.22*h}
@@ -495,7 +495,8 @@ function heatMat(){return new THREE.MeshStandardMaterial({color:0xffffff,vertexC
 function lathe(pts,m,zs=1,seg=56){const g=new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(Math.max(.002,p[0]),p[1])),seg);const me=new THREE.Mesh(g,m);me.scale.z=zs;return me}
 const ell=(sx,sy,sz,m)=>{const me=new THREE.Mesh(new THREE.SphereGeometry(1,40,24),m);me.scale.set(sx,sy,sz);return me};
 // fold field shared by surfaces and the details sitting on them
-const foldF=(t,y,a,fq)=>a>0?1+a*(.55*Math.sin(fq*t+1.3)+.3*Math.sin((fq+5)*t+y*37)+.15*Math.sin((2*fq+3)*t-y*61)):1;
+const wrapA=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI,creaseW=p=>{const w=Math.sin(p);return w>0?w*.55:w*1.25};
+const foldF=(t,y,a,fq)=>{if(!(a>0))return 1;const w=.6*Math.sin(fq*t+1.3+y*2.2)+.28*Math.sin((fq+3)*t+2.1-y*3.1)+.12*Math.sin((2*fq+1)*t+y*4.7);return 1+a*(w>0?w*.8:w*1.15)};
 function glathe(pts,o){const seg=o.seg||128,n=pts.length,zs=o.zs??.75;const g=new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(Math.max(.002,p[0]),p[1])),seg,Math.PI,Math.PI*2);
  const ps=g.attributes.position,uv=g.attributes.uv;
  if(o.cols){const arr=new Float32Array(ps.count*3);for(let i=0;i<ps.count;i++){const c=o.cols[i%n];arr[i*3]=c.r;arr[i*3+1]=c.g;arr[i*3+2]=c.b}g.setAttribute('color',new THREE.BufferAttribute(arr,3))}
@@ -503,8 +504,8 @@ function glathe(pts,o){const seg=o.seg||128,n=pts.length,zs=o.zs??.75;const g=ne
  for(let i=0;i<ps.count;i++){const s=Math.floor(i/n);uv.setXY(i,s/seg*Nu,ps.getY(i)/tl)}
  if(o.warp)for(let i=0;i<ps.count;i++){const q=o.warp(ps.getX(i),ps.getY(i),ps.getZ(i));ps.setXYZ(i,q[0],q[1],q[2])}
  const shade=!o.cols&&(o.fold||o.fade)?new Float32Array(ps.count*3):null;
- if(o.fold){const fq=o.foldN||8;for(let i=0;i<ps.count;i++){const x=ps.getX(i),y=ps.getY(i),z=ps.getZ(i),a=o.fold(y),f1=o.floor?Math.max(foldF(Math.atan2(x,z),y,a,fq),o.floor(y)):foldF(Math.atan2(x,z),y,a,fq),rp=o.ripple?1+o.ripple(y)*Math.sin(y/.011*6.283):1,f=f1*rp;ps.setX(i,x*f);ps.setZ(i,z*f);
-  if(shade){const dip=(a>0?(1-f1)/a:0)*.55+(o.ripple&&o.ripple(y)>0?(1-rp)/o.ripple(y)*.5:0),c=1-clamp(dip,0,1)*.32;shade[i*3]=shade[i*3+1]=shade[i*3+2]=c}}}
+ if(o.fold){const fq=o.foldN||8;for(let i=0;i<ps.count;i++){const x=ps.getX(i),y=ps.getY(i),z=ps.getZ(i),tt=Math.atan2(x,z),a=o.fold(y),f1=o.floor?Math.max(foldF(tt,y,a,fq),o.floor(y)):foldF(tt,y,a,fq),rp=o.ripple?1+o.ripple(y)*Math.sin(y/.011*6.283):1,cr=o.crease?o.crease(tt,y):0,f=o.floorAll?Math.max(f1*rp*(1+cr),o.floorAll(y)):f1*rp*(1+cr);ps.setX(i,x*f);ps.setZ(i,z*f);
+  if(shade){const dip=(a>0?(1-f1)/a:0)*.55+(o.ripple&&o.ripple(y)>0?(1-rp)/o.ripple(y)*.5:0),c=(1-clamp(dip,0,1)*.32)*(1+Math.min(0,cr)*3.6+Math.max(0,cr)*1);shade[i*3]=shade[i*3+1]=shade[i*3+2]=clamp(c,.55,1.08)}}}
  if(shade){if(!o.fold)shade.fill(1);if(o.fade)for(let i=0;i<ps.count;i++){const k=o.fade(ps.getX(i),ps.getY(i),ps.getZ(i));for(let c=0;c<3;c++)shade[i*3+c]*=k}g.setAttribute('color',new THREE.BufferAttribute(shade,3));o.mat.vertexColors=true}
  if(zs===.75&&!o.noWx)for(let i=0;i<ps.count;i++)ps.setX(i,ps.getX(i)*WXF(ps.getY(i)));
  g.computeVertexNormals();const me=new THREE.Mesh(g,o.mat);me.scale.z=zs;return me}
@@ -517,7 +518,7 @@ function patch(fn,nu,nv,m,T=.08){const pos=[],uv=[],idx=[];for(let j=0;j<=nv;j++
  g.computeVertexNormals();const me=new THREE.Mesh(g,m);me.userData.nr=1;return me}
 
 function init3d(){const el=$('#view');if(!window.THREE){el.innerHTML='<div class="err">The 3D viewer could not load. Check your connection and reload.</div>';return false}
- const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(2,devicePixelRatio||1));r.outputEncoding=THREE.sRGBEncoding;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;el.appendChild(r.domElement);
+ const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(2,devicePixelRatio||1));r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.LinearToneMapping;r.toneMappingExposure=.8;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;el.appendChild(r.domElement);
  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(28,1,.05,60);
  // studio environment: soft top light, two softboxes, darker floor bounce
  const ec=document.createElement('canvas');ec.width=1024;ec.height=512;const ex=ec.getContext('2d'),eg=ex.createLinearGradient(0,0,0,512);eg.addColorStop(0,'#ffffff');eg.addColorStop(.45,'#e9e6e1');eg.addColorStop(.55,'#cfcbc4');eg.addColorStop(1,'#5f5a54');ex.fillStyle=eg;ex.fillRect(0,0,1024,512);
@@ -646,18 +647,20 @@ function build(){if(!R3.root)return;const root=R3.root;
  const sw=(sp)=>sp.stripes&&sp.stripes.where!=='none'?sp.stripes:null;
  function torsoPiece(y0,y1,aFn,eFn,th,sp,o={}){const n=120,pts=[],cols=[];for(let i=0;i<=n;i++){const y=lerp(y0,y1,i/n);pts.push([aFn(y),y]);if(heat)cols.push(col(cls(eFn(y),th)))}
   const upd=[];for(let i=0;i<=N;i++){const y=i/N*h;if(y>=y0&&y<=y1)upd.push([i,aFn(y)*(1+(o.fold?o.fold(y):0))+(o.fold?.002:0)])}upd.forEach(([i,a])=>{if(a>TU[i])TU[i]=a});
-  const me=glathe(pts,{mat:heat?heatMat():fabMat(sp.fabric),tile:tileM(sp.fabric),cols:heat?cols:null,fold:o.fold,foldN:o.foldN,warp:o.warp,floor:o.floor});root.add(me);return me}
+  const me=glathe(pts,{mat:heat?heatMat():fabMat(sp.fabric),tile:tileM(sp.fabric),cols:heat?cols:null,fold:o.fold,foldN:o.foldN,warp:o.warp,floor:o.floor,crease:o.crease});root.add(me);return me}
  const surfOf=(aFn,fold,fq=8)=>(t,y,off=.0015)=>{const a=aFn(y)*foldF(t,y,fold?fold(y):0,fq)+off;return V3(Math.sin(t)*a*WXF(y),y,Math.cos(t)*a*.75)};
  const ribF=sp=>({...sp.fabric,texture:'ribbed',photo:null,pattern:sp.rib_color?'solid':(sp.fabric.pattern==='heather'?'heather':'solid'),base:sp.rib_color||sp.fabric.base});
  const knitLike=f=>['jersey','ribbed','cable','waffle'].includes(f.texture)||['knit','heather'].includes(f.pattern);
  function sleeves(sp,cat,eK){const end={none:0,cap:.05,short:.12,elbow:.19,three:.25,long:.35}[sp.sleeve]*h;if(!end)return;const d0=-.012*h,f={fitted:1.12,regular:cat==='outer'?1.42:1.26,wide:1.6,puff:1.3}[sp.sleeve_fit]||1.26;
   const rF=d=>{let r=Math.max(gi(AU,Math.max(0,d),AL)*1.06+.002,gi(AB,Math.max(0,d),AL)*f,upR*.95*(d<.05*h?1.15:0));if(sp.sleeve_fit==='puff')r*=1+.45*Math.sin(Math.PI*clamp((d-d0)/(end-d0),0,1))*(end<.2*h?1:.4);if(sp.sleeve_fit==='wide')r*=1+.35*clamp(d/end,0,1);return r};
-  const pts=[];for(let i=0;i<=40;i++){const d=lerp(end,d0,i/40);pts.push([rF(d),-d])}const r0=rF(d0);for(let k=1;k<=6;k++){const a=k/6*Math.PI/2;pts.push([r0*Math.max(.35,Math.cos(a)),-d0+Math.sin(a)*.016*h])}
+  const pts=[],nS=Math.max(40,Math.round(end/h*360));for(let i=0;i<=nS;i++){const d=lerp(end,d0,i/nS);pts.push([rF(d),-d])}const r0=rF(d0);for(let k=1;k<=6;k++){const a=k/6*Math.PI/2;pts.push([r0*Math.max(.35,Math.cos(a)),-d0+Math.sin(a)*.016*h])}
   const upd=[];for(let i=0;i<=N;i++){const d=i/N*AL;if(d<=end)upd.push([i,rF(d)])}upd.forEach(([i,a])=>{if(a>AU[i])AU[i]=a});
   const fa=y=>(sp.sleeve_fit==='fitted'?.006:.016)*clamp(-y/end,0,1)+(end>.3*h?.012*Math.exp(-(((-y-.19*h)/(.025*h))**2)):0);
-  const cuffH=sp.cuff==='shirt'?.032*h:sp.cuff==='ribbed'?.035*h:0;
-  for(const a of arms){const s=a.userData.s;a.add(glathe(pts,{mat:heat?hmat(ZC[eK]):fabMat(sp.fabric),tile:tileM(sp.fabric),zs:1,seg:64,fold:fa,foldN:7}));if(heat)continue;
-   const P=(t,d,off=.0012)=>{const r=rF(d)*foldF(t,-d,fa(-d),7)+off;return V3(Math.sin(t)*r,-d,Math.cos(t)*r)},ring=(d,off)=>path(t=>P(t,d,off),0,Math.PI*2,48);
+  const cuffH=sp.cuff==='shirt'?.032*h:sp.cuff==='ribbed'?.035*h:0,dE=.19*h,longS=end>.27*h,stk=longS?clamp((end-.33*h)/(.03*h)+.6,.4,1.3):0,eA=sp.sleeve_fit==='fitted'?.02:.034;
+  const crS=s=>longS?(t,y)=>{const d=-y;let v=0;const te=wrapA(t+s*.45),eT=Math.exp(-((te/.85)**2)),eD=Math.exp(-(((d-dE)/(.024*h))**2));if(eT*eD>.02)v+=eA*.75*eT*eD*creaseW(((d-dE)/(.0145*h)+.9*Math.cos(te)+.25*Math.sin(te*3+d*60))*2*Math.PI);
+   const c0=end-cuffH-.075*h,c1=end-cuffH-.004*h;if(d>c0&&d<c1){const u=(d-c0)/(c1-c0);v+=.018*stk*u*u*creaseW(d/(.0115*h)*2*Math.PI+1.1*Math.sin(2*t+d*40))}return v}:null;
+  for(const a of arms){const s=a.userData.s,cr=crS(s);a.add(glathe(pts,{mat:heat?hmat(ZC[eK]):fabMat(sp.fabric),tile:tileM(sp.fabric),zs:1,seg:64,fold:fa,foldN:7,crease:cr}));if(heat)continue;
+   const P=(t,d,off=.0012)=>{const r=rF(d)*foldF(t,-d,fa(-d),7)*(cr?1+cr(t,-d):1)+off;return V3(Math.sin(t)*r,-d,Math.cos(t)*r)},ring=(d,off)=>path(t=>P(t,d,off),0,Math.PI*2,48);
    seam(ring(.03*h,.0012),darkHex(sp.fabric.base,.86),a,.0007);
    {const st=sw(sp);if(st&&st.where==='sleeves'){const n=st.count,m=hmat(st.color,.7);for(let k=0;k<n;k++){const off=(k-(n-1)/2)*.014;const me=patch((u,v)=>{const dd=lerp(.012*h,end-cuffH-.004,v),r=rF(dd);return P(s*Math.PI/2+(off+(u-.5)*.008)/r,dd,.0018)},2,30,m);me.userData.nr=1;a.add(me)}}}
    for(const dl of decalsAt(sp,[s>0?'sleeve-left':'sleeve-right'])){const wd=dl.w/100,hd=wd*(dl.ar||.5),dc=Math.min(.07*h,end*.5);const me=decal(dl,(u,v)=>{const dd=dc+(.5-v)*hd,r=rF(dd);return P(s*Math.PI/2+(u-.5)*wd/r,dd,.0022)});if(me)a.add(me)}seam(path(d=>P(-s*Math.PI/2,d,.0008),.01*h,end-cuffH-.002,20),darkHex(sp.fabric.base),a);
@@ -673,7 +676,7 @@ function build(){if(!R3.root)return;const root=R3.root;
   root.add(patch(leaf,64,6,m,tileM(sp.fabric)));
   stitches(path(u=>{const p=leaf(u,.93);return p.multiplyScalar(1).add(V3(0,0,0))},0,1,90),darkHex(sp.fabric.base,.85))}
 function topPiece(g0,layer){const W0=WXF;try{topPiece0(g0,layer)}finally{WXF=W0}}
- function topPiece0(g0,layer){const g=fillG({...g0},b),sp=g.spec,f=sp.fabric;const hem=Math.max(.05*h,hemAt(g.length,L)),pad=1+.014*layer,neckTop=.848*h;
+ function topPiece0(g0,layer){const g=fillG({...g0},b),sp=g.spec,f=sp.fabric;const hem=Math.max(.05*h,hemAt(g.length,L)),pad=1+.014*layer,neckTop=.848*h;LASTHEM=hem;
   const flare={pencil:.95,'a-line':1.28,pleated:1.38,flared:1.6}[sp.skirt]||1.28;
   const Cg=y=>y>=L.chest?g.chest:y>=L.waist?lerp(g.waist,g.chest,(y-L.waist)/(L.chest-L.waist)):y>=L.hip?lerp(g.hips,g.waist,(y-L.hip)/(L.waist-L.hip)):g.cat==='dress'?g.hips*(1+(flare-1)*Math.min(1,(L.hip-y)/(L.hip-.1*h))):g.hips*(sp.hem==='flared'?1+.25*Math.min(1,(L.hip-y)/(.1*h)):1);
   const TUh=TU.slice(),hw=Math.max(2,Math.round(.06*N));for(let i=0;i<=N;i++){if(i/N*h>=L.chest)continue;let m=TU[i];for(let j=Math.max(0,i-hw);j<=Math.min(N,i+hw);j++){if(j/N*h>=L.chest)continue;const v=TU[j]*(1-Math.abs(i-j)/hw*.05);if(v>m)m=v}TUh[i]=m}
@@ -682,21 +685,32 @@ function topPiece(g0,layer){const W0=WXF;try{topPiece0(g0,layer)}finally{WXF=W0}
   const loose=clamp((g.chest-b.chest)/400,.004,.035),fq=sp.skirt==='pleated'&&g.cat==='dress'?18:8;
   const fold=y=>y>L.chest?0:(g.cat==='dress'&&y<L.hip?(sp.skirt==='pleated'?.05:.03):loose)*clamp((L.chest-y)/(L.chest-hem),0,1);
   const aFn0=y=>{if(y>=L.chest){const t=Math.min(1,(y-L.chest)/(L.shoulder-.005*h-L.chest)),s3=t*t*(3-2*t);return Math.max(base(y)+.001,lerp(ca,base(y)+.002,s3))}let a=Math.max(base(y),cm(Cg(y))/K);if(sp.hem==='ribbed'&&y<hem+.035*h)a=Math.max(base(y),a*.96);return a};
-  const aFn=aFn0,floor=y=>(base(y)+.0005)/Math.max(1e-4,aFn(y));
+  // where the shirt rests on the layer beneath, its folds billow outward instead of sinking in (eased smoothly in height)
+  const nF=160,fy=i=>lerp(hem,L.chest,i/nF),RB=[];for(let i=0;i<=nF;i++){const y=fy(i),a=fold(y),room=Math.max(0,1-(base(y)+.001)/Math.max(1e-4,aFn0(y)));RB.push(a>1e-5?clamp(1-room/(1.15*a),0,1):0)}
+  const RS=RB.map((_,i)=>{let a=0,w=0;for(let k=-14;k<=14;k++){const j=clamp(i+k,0,nF),q=Math.exp(-(k*k)/60);a+=Math.max(RB[j],RB[i]*.0)*q;w+=q}return Math.max(RB[i],a/w)});
+  const BI=y=>{if(y>=L.chest||y<hem)return y<hem?RS[0]:0;const u=(y-hem)/(L.chest-hem)*nF,i=Math.floor(u),t=u-i;return lerp(RS[clamp(i,0,nF)],RS[clamp(i+1,0,nF)],t)};
+  const aFn1=y=>aFn0(y)*(1+1.15*fold(y)*BI(y)),fold2=fold;
+  // cloth bridges small bumps: widen to the local high point, then smooth, so the outline never dips inward
+  const yA=hem-.01*h,yB=L.chest,nA=200,AR=[];for(let i=0;i<=nA;i++)AR.push(aFn1(lerp(yA,yB,i/nA)));
+  const ww=9,DL=AR.map((_,i)=>{let m=0;for(let k=-ww;k<=ww;k++)m=Math.max(m,AR[clamp(i+k,0,nA)]);return m}),SM=DL.map((_,i)=>{let a=0,w=0;for(let k=-ww;k<=ww;k++){const q=Math.exp(-(k*k)/(ww*ww/2.5));a+=DL[clamp(i+k,0,nA)]*q;w+=q}return Math.max(AR[i],a/w)});
+  const aFn=y=>{if(y>=yB||y<yA)return aFn1(y);const u=(y-yA)/(yB-yA)*nA,i=Math.floor(u),t=u-i,v=lerp(SM[clamp(i,0,nA)],SM[clamp(i+1,0,nA)],t),e=clamp((yB-y)/(.03*h),0,1);return lerp(aFn1(y),v,e)};
   const chE=g.chest-b.chest,eFn=y=>y>=L.chest||y<L.crotch&&g.cat!=='dress'?chE:y<L.crotch?g.hips-b.hips:Cg(y)-bodyC(y);
   const NL=sp.collar==='lapel'?'lapel':sp.closure==='wrap'?'wrap':sp.neckline,vb=neckTop-({v:.09,wrap:.12,lapel:g.cat==='outer'?.22:.17}[NL]||0)*h,VW=NL==='wrap'?.42:.5;
   const nb=t=>{const at=Math.abs(t);if((NL==='v'||NL==='wrap'||NL==='lapel')&&at<VW)return vb+at/VW*(neckTop-vb);
    if(NL==='scoop'&&at<1.3)return neckTop-.06*h*Math.max(0,Math.cos(t*1.2));if(NL==='square'&&at<.6)return neckTop-.05*h;if(NL==='boat'&&at<1.35)return neckTop-.02*h*Math.cos(t);return neckTop};
-  const lift=t=>sp.hem==='curved'?.045*h*Math.sin(t)**2:0;
+  const lift=t=>sp.hem==='curved'?.045*h*Math.sin(t)**2:0;LASTLIFT=lift;
   const warp=(x,y,z)=>{let t=Math.atan2(x,z),r=Math.hypot(x,z),ny=y+lift(t)*clamp(1-(y-hem)/(.12*h),0,1);const lim=nb(t);if(ny>lim)ny=lim;if(ny!==y)r*=aFn(ny)/Math.max(1e-4,aFn(y));if(sp.closure==='open'&&Math.abs(t)<.1)t=(t<0?-1:1)*.1;return[Math.sin(t)*r,ny,Math.cos(t)*r]};
   {const W0=WXF,ySP=L.shoulder-.025*h,xc=shA-upR*.8,rS=upR*1.3+.003+.005*(layer-2)+clamp((g.chest-b.chest)/600,0,.02),yTop=ySP+.9*rS,xTop=xc+.44*rS,yN=.842*h,y1=ySP-.6*rS,y2=y1-.06*h;
    const hw=y=>y>=yN?0:y>=yTop?lerp(xTop,nkA*1.35,(y-yTop)/(yN-yTop)):y>=ySP?xc+Math.sqrt(Math.max(0,rS*rS-(y-ySP)**2)):xc+rS;
    WXF=y=>{if(y<y2||y>=yN)return W0(y);let m=Math.max(1,hw(y)/Math.max(1e-4,aFn(y)*W0(y)));if(y<y1){const t=(y-y2)/(y1-y2);m=1+(m-1)*t*t*(3-2*t)}return W0(y)*m}}
-  torsoPiece(hem,neckTop,aFn,eFn,TH.top,sp,{warp,foldN:fq,fold,floor});
+  const pitA=sp.sleeve&&sp.sleeve!=='none'?clamp(.01+loose*.4,.01,.022):0,yPit=L.chest+.012*h,crT=pitA?(t,y)=>{const dy=y-yPit;if(dy>.01*h||dy<-.14*h)return 0;const at=Math.abs(t),a=aFn(y);let v=0;
+   for(const fb of[1,-1]){const ds=(fb>0?at-(Math.PI/2-.12):(Math.PI/2+.12)-at)*a,r=Math.hypot(ds,dy);if(r<.006*h||r>.13*h||ds>.01*h)continue;const th=Math.atan2(-dy,-ds),q=th*3.2+.6*Math.sin(th*7+fb+(t>0?1.7:0)),env=Math.exp(-r/(.045*h))*clamp((r-.006*h)/(.02*h),0,1)*clamp(1-Math.abs(th-.75)/.95,0,1);
+    v+=pitA*env*(.75+.25*Math.sin(th*5+fb*2))*creaseW(q*2*Math.PI)}return v}:null;
+  torsoPiece(hem,neckTop,aFn,eFn,TH.top,sp,{warp,foldN:fq,fold:fold2,crease:crT});
   sleeves(sp,g.cat,cls(chE,TH.top));if(heat)return;
-  const S2=surfOf(aFn,fold,fq),dk=darkHex(f.base),th=darkHex(f.base,.86),knit=knitLike(f);
+  const S2=surfOf(aFn,fold2,fq),dk=darkHex(f.base),th=darkHex(f.base,.86),knit=knitLike(f);
   // hem: rolled edge + stitching
-  if(sp.hem==='ribbed'){const rf=ribF(sp),rp=[];for(let i=0;i<=6;i++){const y=lerp(hem,hem+.035*h,i/6);rp.push([aFn(y)*foldF(0,y,fold(y),fq)*1.004+.001,y])}root.add(glathe(rp,{mat:fabMat(rf),tile:tileM(rf),seg:128}));seam(path(t=>S2(t,hem+.035*h,.003),0,Math.PI*2,90),dk)}
+  if(sp.hem==='ribbed'){const rf=ribF(sp),rp=[];for(let i=0;i<=6;i++){const y=lerp(hem,hem+.035*h,i/6);rp.push([aFn(y)*foldF(0,y,fold2(y),fq)*1.004+.001,y])}root.add(glathe(rp,{mat:fabMat(rf),tile:tileM(rf),seg:128}));seam(path(t=>S2(t,hem+.035*h,.003),0,Math.PI*2,90),dk)}
   else{rim(path(t=>S2(t,hem+lift(t),.0006),-Math.PI,Math.PI,120),f,root,.0022);stitches(path(t=>S2(t,hem+lift(t)+.014,.0018),-Math.PI,Math.PI,140),th);if(knit)stitches(path(t=>S2(t,hem+lift(t)+.02,.0018),-Math.PI,Math.PI,140),th)}
   // side and shoulder seams
   for(const s of[-1,1]){seam(path(y=>S2(s*Math.PI/2,y,.0006),hem+lift(s*Math.PI/2)+.004,L.chest+.035*h,30),dk);seam(path(y=>S2(s*Math.PI/2,y,.0006),L.shoulder-.012*h,neckTop-.004*h,12),dk)}
@@ -757,8 +771,10 @@ function topPiece(g0,layer){const W0=WXF;try{topPiece0(g0,layer)}finally{WXF=W0}
   const prof=y=>{if(y>=LC)return thG;if(legS==='skinny')return gi(LB,y,h)*1.06+.003;if(g.cat==='shorts')return lerp(opG,thG,clamp((y-hem)/(LC-hem),0,1));
    if(legS==='balloon'){const u=clamp((y-hem)/(LC-hem),0,1),kU=clamp((kY-hem)/(LC-hem),.15,.85);const bulge=Math.sin(Math.PI*clamp(u/(kU*2),0,1));return u<kU?lerp(opG,knG,Math.pow(u/kU,.55)):lerp(knG,thG,Math.pow((u-kU)/(1-kU),1.6))*(1+.05*bulge)}
    if(y>kY)return lerp(knG,thG,Math.pow((y-kY)/(LC-kY),1.2));return lerp(opG,knG,Math.pow(clamp((y-hem)/(kY-hem),0,1),legS==='flare'||legS==='bootcut'?.7:1))};
+  // balloon and baggy legs bow outward and forward; keep enough room that the leg never shows through behind
+  const shiftOf=y=>{if(legS!=='balloon'&&legS!=='baggy')return 0;const u=clamp((y-hem)/(LC-hem),0,1);return Math.max((legS==='balloon'?.022:.008)*h*Math.pow(Math.sin(Math.PI*Math.min(1,u*1.15)),1.3)*.55,legS==='balloon'?.011*h*Math.sin(Math.PI*u):0)};
   const rF=y=>Math.max(gi(LB,y,h)*1.03+.002,prof(y))*(y>LC?1-.3*clamp((y-LC)/(.06*h+drop),0,1):1);
-  const legTop=LC+.06*h+drop,pts=[],cols=[];for(let i=0;i<=110;i++){const y=lerp(hem,legTop,i/110);const r=rF(y);pts.push([r,y]);if(heat)cols.push(col(cls((r-gi(LB,y,h))*2*Math.PI*100,TH.bh)))}
+  const legTop=LC+.06*h+drop,pts=[],cols=[];for(let i=0;i<=230;i++){const y=lerp(hem,legTop,i/230);const r=rF(y);pts.push([r,y]);if(heat)cols.push(col(cls((r-gi(LB,y,h))*2*Math.PI*100,TH.bh)))}
   const upd=[];for(let i=0;i<=N;i++){const y=i/N*h;if(y>=hem&&y<=legTop)upd.push([i,rF(y)])}upd.forEach(([i,a])=>{if(a>LU[i])LU[i]=a});
   const vol=y=>clamp((rF(y)-gi(LB,y,h))/Math.max(.02,rF(y)),0,.8);
   const stack=g.cat!=='shorts'?clamp((g.inseam-b.inseam+(legS==='baggy'?4:0))/8,0,1):0;
@@ -766,10 +782,11 @@ function topPiece(g0,layer){const W0=WXF;try{topPiece0(g0,layer)}finally{WXF=W0}
   const rip=y=>stack*(legS==='baggy'||legS==='wide'?.045:.025)*clamp(1-(y-hem)/(.07*h),0,1);
   const fq=legS==='baggy'||legS==='wide'||legS==='balloon'?5:6,isDen=f.pattern==='denim';
   const fade=isDen?(x,y,z)=>{const t=Math.atan2(x,z),front=Math.max(0,Math.cos(t)),th=Math.exp(-(((y-(LC-.08*h))/(.07*h))**2)),kn=Math.exp(-(((y-kY)/(.035*h))**2));return .9+.22*front*(th*.9+kn*.6)-.06*Math.max(0,-Math.cos(t))}:null;
-  const bow=y=>{if(legS!=='balloon'&&legS!=='baggy')return 0;const u=clamp((y-hem)/(LC-hem),0,1);return(legS==='balloon'?.022:.008)*h*Math.pow(Math.sin(Math.PI*Math.min(1,u*1.15)),1.3)};
-  const bend=legS==='balloon'||legS==='baggy'?s=>(x,y,z)=>{const u=clamp((y-hem)/(LC-hem),0,1);return[x+s*bow(y),y,z+(legS==='balloon'?.011*h*Math.sin(Math.PI*u):0)]}:null;
-  for(const s of[-1,1]){const me=glathe(pts,{mat:heat?heatMat():fabMat(f),tile:tileM(f),cols:heat?cols:null,zs:1,seg:96,fold:lfold,foldN:fq,ripple:rip,fade,warp:bend?bend(s):null});me.position.x=s*legX;root.add(me)}
-  if(heat)return;const S2=surfOf(aF,null),LP=(s,t,y,off=.0012)=>{const r=rF(y)*foldF(t,y,lfold(y),fq)*(1+rip(y)*Math.sin(y/.011*6.283))+off,u=clamp((y-hem)/(LC-hem),0,1);return V3(s*legX+s*bow(y)+Math.sin(t)*r,y,Math.cos(t)*r+(legS==='balloon'?.011*h*Math.sin(Math.PI*u):0))};
+  const room=y=>Math.max(0,rF(y)*(1-1.1*lfold(y))-gi(LB,y,h)*1.02-.004),bow=y=>{if(legS!=='balloon'&&legS!=='baggy')return 0;const u=clamp((y-hem)/(LC-hem),0,1);return Math.min(room(y),(legS==='balloon'?.022:.008)*h*Math.pow(Math.sin(Math.PI*Math.min(1,u*1.15)),1.3))},zb=y=>{if(legS!=='balloon')return 0;const u=clamp((y-hem)/(LC-hem),0,1);return Math.min(room(y),.011*h*Math.sin(Math.PI*u))};
+  const bend=legS==='balloon'||legS==='baggy'?s=>(x,y,z)=>[x+s*bow(y),y,z+zb(y)]:null;
+  const kA=legS==='skinny'?.014:g.cat==='shorts'?0:.016+.03*vol(kY),crK=kA?(t,y)=>{const eY=Math.exp(-(((y-kY)/(.03*h))**2));if(eY<.02)return 0;const tb=wrapA(t-Math.PI),eT=Math.exp(-((tb/1.05)**2));return kA*eY*eT*creaseW(((y-kY)/(.0125*h)+.55*Math.cos(tb*1.6))*2*Math.PI)}:null;
+  for(const s of[-1,1]){const me=glathe(pts,{mat:heat?heatMat():fabMat(f),tile:tileM(f),cols:heat?cols:null,zs:1,seg:96,fold:lfold,foldN:fq,ripple:rip,fade,warp:bend?bend(s):null,crease:crK,floorAll:y=>y<LC?(gi(LB,y,h)*1.02+.002)/Math.max(.004,rF(y)-Math.max(bow(y),zb(y))):0});me.position.x=s*legX;root.add(me)}
+  if(heat)return;const S2=surfOf(aF,null),LP=(s,t,y,off=.0012)=>{const r=rF(y)*foldF(t,y,lfold(y),fq)*(1+rip(y)*Math.sin(y/.011*6.283))*(crK?1+crK(t,y):1)+off,u=clamp((y-hem)/(LC-hem),0,1);return V3(s*legX+s*bow(y)+Math.sin(t)*r,y,Math.cos(t)*r+zb(y))};
   // waistband, loops, button
   const wbT=top-.032*h,wb=[];for(let i=0;i<=6;i++){const y=lerp(wbT,top,i/6);wb.push([aF(y)*1.014+.0015,y])}root.add(glathe(wb,{mat:fabMat(f),tile:tileM(f),seg:128}));
   const WB=(t,y,off)=>{const a=aF(y)*1.014+.0015+off;return V3(Math.sin(t)*a,y,Math.cos(t)*a*.75)};
@@ -847,9 +864,12 @@ function topPiece(g0,layer){const W0=WXF;try{topPiece0(g0,layer)}finally{WXF=W0}
   if(!o.bottom&&!o.dress){const pts=[];for(let i=0;i<=24;i++){const y=lerp(L.crotch-.02*h,L.hip+.03*h,i/24);pts.push([Math.max(.004,gi(TU,y,h)*1.012+.0015)*(y<L.crotch?Math.sqrt(clamp((y-(L.crotch-.02*h))/(.02*h),0,1)):1),y])}root.add(glathe(pts,{mat:um(),tile:.08,seg:96}))}
   if(F&&!o.top&&!o.dress&&!o.outer){const pts=[];for(let i=0;i<=16;i++){const y=lerp(L.chest-.045*h,L.chest+.03*h,i/16);pts.push([gi(TU,y,h)*1.01+.0015,y])}root.add(glathe(pts,{mat:um(),tile:.08,seg:96}))}}
  const mark=(n0,top,bot,amt)=>{if(heat||amt<=0)return;for(let i=n0;i<root.children.length;i++)root.children[i].traverse(m=>{if(m.isMesh)m.material=Array.isArray(m.material)?m.material.map(q=>swingPatch(q,top,bot,amt)):swingPatch(m.material,top,bot,amt)})};
- let n0=root.children.length;if(o.bottom){const tu0=TU.slice();bottomPiece(o.bottom);for(let i=0;i<TU.length;i++)if(TU[i]>tu0[i]+1e-6)TU[i]=TU[i]*1.012+.0065;if(o.bottom.cat==='skirt')mark(n0,L.hip,L.hip-.5*h,1)}
- n0=root.children.length;if(o.dress){topPiece(o.dress,2);mark(n0,L.waist,L.waist-.6*h,1)}else if(o.top)topPiece(o.top,2);
- n0=root.children.length;if(o.outer){topPiece(o.outer,3);const gl=fillG({...o.outer},b);if(hemAt(gl.length,L)<L.crotch)mark(n0,L.hip,L.hip-.55*h,.75)}
+ let LASTHEM=null,LASTLIFT=null;const hemAO=(from,to,yH,depth)=>{if(yH==null||heat)return;const lf=LASTLIFT||(()=>0);for(let k=from;k<to;k++){const m=root.children[k];if(!m||!m.isMesh||!m.geometry||m.userData.nr)continue;const ps=m.geometry.attributes.position;if(!ps||ps.count<2000)continue;
+   let c=m.geometry.attributes.color;if(!c){c=new THREE.BufferAttribute(new Float32Array(ps.count*3).fill(1),3);m.geometry.setAttribute('color',c)}m.material.vertexColors=true;m.material.needsUpdate=true;
+   for(let i=0;i<ps.count;i++){const y=ps.getY(i)*(m.scale.y||1)+m.position.y,wx=ps.getX(i)+m.position.x,wz=ps.getZ(i)*(m.scale.z||1),d=yH+lf(Math.atan2(wx,wz))*.9-y;if(d<-.004*h||d>.1*h)continue;const k2=1-depth*(d<0?Math.max(0,1+d/(.004*h)):Math.exp(-d/(.03*h)));for(let q=0;q<3;q++)c.setXYZ(i,c.getX(i)*(q===0?k2:1),c.getY(i)*(q===1?k2:1),c.getZ(i)*(q===2?k2:1))}c.needsUpdate=true}};
+ let n0=root.children.length;const bS=n0;if(o.bottom){const tu0=TU.slice();bottomPiece(o.bottom);for(let i=0;i<TU.length;i++)if(TU[i]>tu0[i]+1e-6)TU[i]=TU[i]*1.012+.0065;if(o.bottom.cat==='skirt')mark(n0,L.hip,L.hip-.5*h,1)}
+ const bE=root.children.length;n0=bE;LASTHEM=null;LASTLIFT=null;if(o.dress){topPiece(o.dress,2);mark(n0,L.waist,L.waist-.6*h,1)}else if(o.top)topPiece(o.top,2);const tE=root.children.length;if(o.top&&!o.dress)hemAO(bS,bE,LASTHEM,.45);
+ n0=root.children.length;if(o.outer){LASTHEM=null;LASTLIFT=null;topPiece(o.outer,3);hemAO(bS,tE,LASTHEM,.4);const gl=fillG({...o.outer},b);if(hemAt(gl.length,L)<L.crotch)mark(n0,L.hip,L.hip-.55*h,.75)}
  if(o.shoes)shoePiece(o.shoes);
  {const blk=o.dress||o.top||o.outer;if(P.propT&&blk&&blk.prod&&!heat){const y=L.shoulder*(1-P.propT),a=Math.max(gi(TU,y,h),legCover(y))+.014,n=56,im=new THREE.InstancedMesh(box,new THREE.MeshBasicMaterial({color:'#d1242f'}),n),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),X=V3(1,0,0);for(let i=0;i<n;i++){const t=(i+.25)/n*Math.PI*2,p2=V3(Math.sin(t)*a*WXF(y),y,Math.cos(t)*a*.75),tg=V3(Math.cos(t),0,-Math.sin(t)*.75).normalize();q.setFromUnitVectors(X,tg);m4.compose(p2,q,V3(.018,.004,.004));im.setMatrixAt(i,m4)}im.userData.ns=1;root.add(im)}}
  if(V.tape){const pk=o.outer?'outer':o.top?'top':null,pw=pk&&prefFor(pk);if(pw){const y=lineY(pw,L),a=gi(TU,y,h)+.012,n=48,im=new THREE.InstancedMesh(box,new THREE.MeshBasicMaterial({color:'#d1242f'}),n),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),X=V3(1,0,0);for(let i=0;i<n;i++){const t=(i+.25)/n*Math.PI*2,p2=V3(Math.sin(t)*a*WXF(y),y,Math.cos(t)*a*.75),tg=V3(Math.cos(t),0,-Math.sin(t)*.75).normalize();q.setFromUnitVectors(X,tg);m4.compose(p2,q,V3(.018,.004,.004));im.setMatrixAt(i,m4)}root.add(im)}}
