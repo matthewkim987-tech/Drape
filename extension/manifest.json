@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Drape: try it on",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "See any clothing product on your own 3D body. One click sends the photos, sizes and size chart to Drape.",
   "action": {
     "default_title": "Try this on in Drape",

@@ -130,7 +130,7 @@
     }
     const sel = $$('select').find((s) => /size/i.test(s.name + s.id + (s.getAttribute('aria-label') || '')));
     if (sel) return [...sel.options].map((o) => clean(o.textContent)).filter((t) => t && !/select|choose/i.test(t)).slice(0, 12);
-    const okLab = (t) => t && t.length <= 16 && /\d|^(XXS|XS|S|M|L|XL|XXL|XXXL|[2-5]XL)$/i.test(t) && !/select|choose|guide|chart/i.test(t);
+    const okLab = (t) => t && t.length <= 16 && /\d|^(XXS|XS|S|M|L|XL|XXL|XXXL|[2-5]XL)(\s*\/\s*(XS|S|M|L|XL|XXL))?$|^(one size|os|osfa|osfm|adjustable)$/i.test(t) && !/select|choose|guide|chart/i.test(t);
     const fs = $$('fieldset').find((f) => /size/i.test(clean((f.querySelector('legend') || {}).textContent)));
     if (fs) { const v = $$('label,button', fs).map((b) => clean(b.textContent)).filter(okLab); if (v.length) return [...new Set(v)].slice(0, 30); }
     // radio buttons named for size (common on shoe sites)
