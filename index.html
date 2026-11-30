@@ -207,6 +207,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
   <section id="t-product" hidden>
     <h2>Try a product on</h2>
     <p class="lede">Paste the link and add screenshots of the product page. Claude reads the size chart and works out how the piece is made, and Drape builds it in 3D on your body.</p>
+    <p class="note" id="extTip" style="margin:-4px 0 14px">On Chrome? Get the <a href="https://github.com/matthewkim987-tech/Drape#browser-extension" target="_blank" rel="noopener">Drape extension</a>, then press <b>Try on in Drape</b> on any product page. It sends the photos, sizes and size chart here for you.</p>
     <div id="prodForm"></div>
     <div id="report"></div>
   </section>
@@ -996,10 +997,10 @@ async function localRead(srcs,ctx){const pg=ctx.progress||(()=>{}),r={style:{fab
  // 2. what the garment is
  const src=blobUrl(srcs[pi]),im=ims[pi],ask=async(opts)=>{const o=await clip(src,opts.map(q=>q[0]));return opts.find(q=>q[0]===o[0].label)[1]};
  pg('Working out what the garment is…');
- const kind=await ask([['a t-shirt',{cat:'top',neckline:'crew',sleeve:'short',texture:'jersey'}],['a button-up shirt',{cat:'top',neckline:'collar',collar:'shirt',closure:'buttons',buttons:7,sleeve:'long',cuff:'shirt',hem:'curved',texture:'twill'}],['a polo shirt',{cat:'top',neckline:'collar',collar:'polo',closure:'buttons',buttons:3,sleeve:'short',texture:'jersey'}],
+ const KL=[['a t-shirt',{cat:'top',neckline:'crew',sleeve:'short',texture:'jersey'}],['a button-up shirt',{cat:'top',neckline:'collar',collar:'shirt',closure:'buttons',buttons:7,sleeve:'long',cuff:'shirt',hem:'curved',texture:'twill'}],['a polo shirt',{cat:'top',neckline:'collar',collar:'polo',closure:'buttons',buttons:3,sleeve:'short',texture:'jersey'}],
   ['a sweater',{cat:'top',sleeve:'long',cuff:'ribbed',hem:'ribbed',texture:'ribbed'}],['a hoodie',{cat:'top',neckline:'hood',sleeve:'long',cuff:'ribbed',hem:'ribbed',texture:'jersey',pockets:'patch'}],['a zip-up jacket',{cat:'outer',closure:'zip',sleeve:'long',cuff:'ribbed'}],['a puffer jacket',{cat:'outer',closure:'zip',sleeve:'long',texture:'satin',sheen:'satin',fit:'relaxed'}],
   ['a long coat',{cat:'outer',collar:'lapel',closure:'buttons',buttons:3,sleeve:'long',length:'knee',pockets:'side',texture:'fuzzy'}],['a blazer',{cat:'outer',collar:'lapel',closure:'buttons',buttons:2,sleeve:'long',pockets:'side'}],['jeans',{cat:'bottom',pattern:'denim',pockets:'jeans',texture:'twill'}],['trousers',{cat:'bottom',pockets:'side',texture:'twill'}],
-  ['sweatpants',{cat:'bottom',waistband:'elastic',texture:'jersey'}],['shorts',{cat:'shorts'}],['a skirt',{cat:'skirt'}],['a dress',{cat:'dress',sleeve:'short'}],['sneakers',{cat:'shoes',shoe:'sneaker'}],['boots',{cat:'shoes',shoe:'boot',texture:'leather'}],['loafers',{cat:'shoes',shoe:'loafer',texture:'leather'}],['high heels',{cat:'shoes',shoe:'heel',texture:'leather'}],['sandals',{cat:'shoes',shoe:'sandal'}]]);
+  ['sweatpants',{cat:'bottom',waistband:'elastic',texture:'jersey'}],['shorts',{cat:'shorts'}],['a skirt',{cat:'skirt'}],['a dress',{cat:'dress',sleeve:'short'}],['sneakers',{cat:'shoes',shoe:'sneaker'}],['boots',{cat:'shoes',shoe:'boot',texture:'leather'}],['loafers',{cat:'shoes',shoe:'loafer',texture:'leather'}],['high heels',{cat:'shoes',shoe:'heel',texture:'leather'}],['sandals',{cat:'shoes',shoe:'sandal'}]];const kind=kindByName(KL,ctx.name)||await ask(KL);
  const st=r.style,{cat,...rest}=kind;r.category=cat;for(const[k,v]of Object.entries(rest)){if(['texture','sheen','pattern'].includes(k))st.fabric[k]=v;else st[k]=v}
  const col=garmentColors(im);st.fabric.base=col.base;st.fabric.secondary=col.secondary;st.fabric.accent=col.accent;st.trim=col.secondary;
  const top=cat==='top'||cat==='outer'||cat==='dress';
@@ -1020,7 +1021,9 @@ async function localRead(srcs,ctx){const pg=ctx.progress||(()=>{}),r={style:{fab
   const regs=mark==='chest'?[[.5,.1,.56,.32,'chest-left'],[-.06,.1,.56,.32,'chest-right'],[.25,.12,.5,.28,'chest-center']]:mark==='print'?[[.18,.18,.64,.5,'full-front']]:mark==='leg'?[[.05,.35,.4,.25,'thigh-left'],[.55,.35,.4,.25,'thigh-right']]:[];
   const gb=top&&col.box[2]>.3?[col.box[0]+col.box[2]*.19,col.box[1],col.box[2]*.62,col.box[3]]:col.box;for(const[a,b2,c2,d2,pos]of regs){const bx=findMark(im,gb,[a,b2,c2,d2],col.base,col.bg);if(bx){const real=(top?(cat==='outer'?60:55):50)*(bx[2]/gb[2]);r.logos.push({image:pi,box:bx,position:pos,width_cm:clamp(real,3,32),keep_background:false,garment_box:top?bodyBoxOf(im,cat):col.box});break}}}
  if(['floral','camo','plaid'].includes(st.fabric.pattern)){const g=col.box;r.fabric_photo={image:pi,box:[g[0]+g[2]*.35,g[1]+g[3]*.4,g[2]*.3,g[3]*.2],width_cm:14}}
- r.name=nameFromUrl(ctx.url)||({top:'Top',outer:'Jacket',bottom:'Pants',shorts:'Shorts',skirt:'Skirt',dress:'Dress',shoes:'Shoes'}[cat]);r.summary='Built on this device from your screenshots. Check the details below.';r.fit_notes='';return r}
+r.name=ctx.name||nameFromUrl(ctx.url)||({top:'Top',outer:'Jacket',bottom:'Pants',shorts:'Shorts',skirt:'Skirt',dress:'Dress',shoes:'Shoes'}[cat]);r.summary='Built on this device from your screenshots. Check the details below.';r.fit_notes='';return r}
+function kindByName(KL,name){const n=String(name||'').toLowerCase();if(!n)return null;const M=[[/sweat ?pants|joggers?|track ?pants/,'sweatpants'],[/jeans|denim pants|denim trousers/,'jeans'],[/shorts\b/,'shorts'],[/skirt/,'a skirt'],[/dress\b/,'a dress'],[/trousers|chinos|\bpants\b|slacks|cargos?\b/,'trousers'],[/puffer|down jacket|parka/,'a puffer jacket'],[/blazer|suit jacket|sport ?coat/,'a blazer'],[/overcoat|trench|\bcoat\b|peacoat/,'a long coat'],[/jacket|windbreaker|shell|anorak|bomber/,'a zip-up jacket'],[/hoodie|hooded sweat/,'a hoodie'],[/sweater|jumper|knit|cardigan|crewneck sweat|sweatshirt/,'a sweater'],[/polo\b/,'a polo shirt'],[/jersey|t-?shirt|\btee\b|tank/,'a t-shirt'],[/oxford|button[- ]?(up|down)|\bshirt\b|flannel/,'a button-up shirt'],[/sneakers?|trainers?|running shoes?/,'sneakers'],[/boots?\b/,'boots'],[/loafers?/,'loafers'],[/heels?\b|pumps?\b/,'high heels'],[/sandals?|slides?\b/,'sandals']];
+ for(const[re,lab]of M)if(re.test(n)){const k=KL.find(q=>q[0]===lab);if(k)return k[1]}return null}
 function nameFromUrl(u){try{const p=new URL(u).pathname.split('/').filter(Boolean).filter(s=>!/^\d+$/.test(s)&&!/^(p|products?|item|dp|shop|en|us)$/i.test(s));const s=(p.sort((a,b)=>b.length-a.length)[0]||'').replace(/\.[a-z]+$/,'').replace(/[-_]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).trim();return s.length>3?s.slice(0,40):''}catch(e){return''}}
 
 async function askClaude(prompt,shots,ctx){const sm=await getSM();if(!sm){if(ctx)return localRead(shots,ctx);throw{code:'unavailable'}}let imgs;
@@ -1057,9 +1060,10 @@ function parseChart(ch){if(!ch||!Array.isArray(ch.sizes)||!ch.sizes.length)retur
 function bestIdx(cat,spec,chart,want){const b=B(),p={cat,spec,...chart};let k=0,best=1e9;chart.sizes.forEach((r,i)=>{const v=analyze(garment(r,p),b,want||defWant(cat)).score;if(v<best){best=v;k=i}});return k}
 async function readProduct(){if(!P.shots.length&&!(P.text||'').trim()){readState={busy:false,bad:true,msg:'Add a screenshot of the product first.'};renderProduct();return}
  readState={busy:true,bad:false,msg:'Claude is looking at the photos and the size chart. This can take up to a minute.'};renderProduct();
- const prompt=storePrompt(P.url,P.text,P.shots.length);
- try{const r=await askClaude(prompt,P.shots.map(x=>x.src),{url:P.url,text:P.text,progress:m=>{readState.msg=m;const el=$('#rStat');if(el)el.textContent=m}});if(!r||typeof r!=='object')throw{code:'invalid_json'};
-  if(CATS[r.category])P.cat=r.category;if(r.name)P.name=String(r.name).slice(0,80);
+ const prompt=storePrompt(P.url,(P.name?`Product name on the page: ${P.name}
+`:'')+(P.text||''),P.shots.length);
+ try{const r=await askClaude(prompt,P.shots.map(x=>x.src),{url:P.url,text:P.text,name:P.name,progress:m=>{readState.msg=m;const el=$('#rStat');if(el)el.textContent=m}});if(!r||typeof r!=='object')throw{code:'invalid_json'};
+  if(CATS[r.category])P.cat=r.category;if(r.name&&!P.fromExt)P.name=String(r.name).slice(0,80);
   P.spec=cleanSpec(r.style,P.cat,defSpec(P.cat));await applyVisuals(r,P.shots.map(x=>x.src),P.spec,P.cat);P.color=P.spec.fabric.base;
   const ch=r.chart||{},pc=parseChart(ch);if(pc){Object.assign(P,pc);if(hasRanges(P))P.type='body';P.sel=Math.min(Math.floor((P.sizes.length-1)/2),P.sizes.length-1)}
   const ix=Number.isInteger(r.photo_index)&&P.shots[r.photo_index]?r.photo_index:0;if(P.shots[ix])P.thumb=await mini(P.shots[ix].src);
@@ -1268,6 +1272,16 @@ function renderOutfits(){const el=$('#outfits'),ps=CATS[P.cat].slot,by=s=>C.filt
 /* ---------- refresh ---------- */
 let tm;function refresh(ui){clearTimeout(tm);tm=setTimeout(()=>{build();renderReport();if(ui)renderCloset();else renderOutfits();save()},50)}
 renderBody();renderProduct();renderCloset();syncAng();
+// products sent from the Drape browser extension
+{const seenImp=new Set();window.addEventListener('message',e=>{const d=e.data;if(e.source!==window||!d||d.type!=='drape-import'||!d.payload||!d.payload.id)return;window.postMessage({type:'drape-import-ok',id:d.payload.id},'*');if(seenImp.has(d.payload.id))return;seenImp.add(d.payload.id);importFromExt(d.payload)})}
+function importFromExt(p){const ok=v=>typeof v==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(v),name=String(p.name||'').slice(0,80),sizes=(Array.isArray(p.sizes)?p.sizes:[]).map(x=>String(x).slice(0,12)).filter(Boolean).slice(0,12);
+ const guess=(kindByName([['a t-shirt',{cat:'top'}],['a button-up shirt',{cat:'top'}],['a polo shirt',{cat:'top'}],['a sweater',{cat:'top'}],['a hoodie',{cat:'top'}],['a zip-up jacket',{cat:'outer'}],['a puffer jacket',{cat:'outer'}],['a long coat',{cat:'outer'}],['a blazer',{cat:'outer'}],['jeans',{cat:'bottom'}],['trousers',{cat:'bottom'}],['sweatpants',{cat:'bottom'}],['shorts',{cat:'shorts'}],['a skirt',{cat:'skirt'}],['a dress',{cat:'dress'}],['sneakers',{cat:'shoes'}],['boots',{cat:'shoes'}],['loafers',{cat:'shoes'}],['high heels',{cat:'shoes'}],['sandals',{cat:'shoes'}]],name)||{cat:'top'}).cat;
+ P=blankProduct(guess);P.fromExt=1;P.name=name;P.url=/^https?:\/\//.test(p.url||'')?String(p.url):'';if(sizes.length){P.sizes=sizes.map(s=>({s}));P.sel=Math.floor((sizes.length-1)/2)}
+ P.shots=[...(p.photos||[]).filter(ok).slice(0,4),...(p.charts||[]).filter(ok).slice(0,2)].map(src=>({src}));
+ P.text=[p.chartText?String(p.chartText).slice(0,6000):'',p.description?'Product description: '+String(p.description).slice(0,1500):''].filter(Boolean).join('\n\n');
+ try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ $('[data-t=product]')?.click();window.scrollTo({top:0,behavior:'smooth'});readState={busy:false,bad:false,msg:`Got ${P.shots.length} picture${P.shots.length===1?'':'s'} from ${String(p.store||'the store').slice(0,60)}. Building it…`};renderProduct();refresh(1);
+ if(P.shots.length||P.text)setTimeout(()=>readProduct(),300)}
 if(init3d())build();
 // logos built before the cleaner existed get cleaned once (the original cut is kept for undo)
 (async()=>{let ch=0;for(const sp of[P.spec,...C.map(c=>c.spec)])for(const d of(sp&&sp.decals)||[])if(!d.clean&&!d.raw&&!d.tried){try{if(await recleanDecal(d,sp.fabric.base))ch++;else d.tried=1}catch(e){d.tried=1}}if(ch){renderProduct();refresh(1)}})();

@@ -16,7 +16,8 @@ Drape is a virtual fitting room for online shopping. You build a 3D model of you
 - View the model from any angle: drag to orbit, use the tape-measure dials, or jump to front, side, back, above or below.
 
 ### 2. Try a product
-- Paste the product link and add screenshots of the product page (photo and size chart).
+- **Fastest:** with the [browser extension](#browser-extension), press **Try on in Drape** on any product page. Drape opens with the photos, sizes and size chart already in, and builds the piece on its own.
+- Or paste the product link and add screenshots of the product page (photo and size chart).
 - **Build it with Claude** reads the screenshots, works out how the garment is made, and builds it in 3D:
   - the cut: neckline, collar, closure, sleeves, cuffs, hem, pockets, rise and leg shape (skinny through balloon and baggy)
   - the fabric: pattern, colours, weave, sheen
@@ -32,6 +33,25 @@ Drape is a virtual fitting room for online shopping. You build a 3D model of you
 - Add clothes you own from photos, or from a store link and screenshots. Claude builds each one, and you can set the size you own.
 - Put items on your model, and see outfits built around the piece you're shopping for, ranked by colour harmony.
 
+## Browser extension
+
+The `extension/` folder is a Chrome extension (works in Chrome, Edge, Brave and Arc). On a clothing product page it adds a **Try on in Drape** button, and the toolbar icon does the same on any page. One click:
+
+1. reads the product name, photos and size options the store publishes (Shopify product data, schema.org product data, the main gallery images);
+2. finds the size chart: tables on the page, a size-guide pop-up or page (it opens it for you), or a size-chart image;
+3. opens Drape, which builds the piece and recommends your size without any typing.
+
+**Install (until it's on the Chrome Web Store):**
+
+1. Download this repository (**Code → Download ZIP**) and unzip it, or download `drape-extension.zip` and unzip it.
+2. Open `chrome://extensions` and switch on **Developer mode** (top right).
+3. Click **Load unpacked** and choose the `extension` folder.
+4. Pin Drape from the puzzle-piece menu so the icon stays in your toolbar.
+
+The extension only reads a page when you press the button, and sends what it found straight to Drape in your browser. Nothing goes to a server.
+
+Limits: some stores draw their size chart inside a widget that the extension can't read as text. When that happens Drape still builds the piece, and you can add a screenshot of the chart.
+
 ## How it works
 
 Drape is a single file, `index.html`, written in plain HTML, CSS and JavaScript:
@@ -43,7 +63,7 @@ Drape is a single file, `index.html`, written in plain HTML, CSS and JavaScript:
 ## Limitations
 
 - **Two ways to build a product from screenshots.** Inside Claude (claude.ai), "Build it with Claude" uses the viewer's own Claude account. Everywhere else, including this GitHub Pages site, "Build it" runs an **on-device reader** with no account, key or cost: [Tesseract.js](https://tesseract.projectnaptha.com/) reads the size chart, and [CLIP](https://huggingface.co/Xenova/clip-vit-base-patch32) via [Transformers.js](https://huggingface.co/docs/transformers.js) recognises the garment (category, sleeves, neckline, leg shape, pattern, fabric, fit, stripes, logos). Colours come from the photo's pixels, and chest logos are found and cut out automatically. The first use downloads about 90 MB of model files, which the browser then caches. It's less precise than Claude, so check the details it picks.
-- The app can't open store links directly, because browsers block one site from loading another. Screenshots stand in for the link.
+- The app on its own can't open store links, because browsers block one site from loading another. The browser extension does it for you; without it, screenshots stand in for the link.
 - Garments are a close likeness, not a photo: folds are fixed shapes rather than simulated cloth.
 - The photo scan on the body step is only a reference image for now. It does not measure you.
 
@@ -54,7 +74,9 @@ Download `index.html` and open it in a browser. An internet connection is needed
 ## Roadmap
 
 - [ ] Test the size picks with 10–15 people against sizes they already own
-- [ ] Browser extension that reads product pages directly, with no screenshots
+- [x] Browser extension that reads product pages directly, with no screenshots
+- [ ] Publish the extension on the Chrome Web Store
+- [ ] Shopify app so stores can offer Drape on their own product pages
 - [x] Product reading outside Claude (on-device reader)
 - [ ] Optional Claude API mode for sharper reading outside Claude
 - [ ] Photo-realistic try-on with an AI image model
