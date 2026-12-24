@@ -228,7 +228,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const BUILD='Dec 24, 4:40 PM';
+const BUILD='Dec 24, 4:55 PM';
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1071,7 +1071,7 @@ function shirtInfo(im){const n=160,c=document.createElement('canvas');c.width=c.
  const grad=!!(top&&mid&&bot&&dd(top,bot)>55&&dd(top,mid)+dd(mid,bot)<dd(top,bot)*1.35);
  let gradAt=null;if(grad){const v=[0,1,2].map(q=>bot[q]-top[q]),vv=v[0]**2+v[1]**2+v[2]**2,T=[];for(let j=y0;j<=y1;j++){const ts=[];for(let i=Math.round(x0+(x1-x0)*.2);i<=Math.round(x0+(x1-x0)*.8);i++){const k=j*n+i;if(lab[k]!==best)continue;const p=px(k),t=((p[0]-top[0])*v[0]+(p[1]-top[1])*v[1]+(p[2]-top[2])*v[2])/vv,off=Math.hypot(...[0,1,2].map(q=>p[q]-top[q]-t*v[q]));if(off<45)ts.push(clamp(t,0,1))}ts.sort((a,b)=>a-b);T.push(ts.length>3?ts[ts.length>>1]:null)}
   const S=T.map((t,i)=>{let a=0,c=0;for(let k=i-3;k<=i+3;k++)if(T[k]!=null){a+=T[k];c++}return c?a/c:null}),fr=i=>i/(S.length-1),first=th=>{for(let i=Math.round(S.length*.14);i<S.length;i++)if(S[i]!=null&&S[i]>th)return fr(i);return null};const a=first(.22),b=first(.85);if(a!=null&&b!=null&&b>a)gradAt=[+Math.max(0,a-.1).toFixed(2),+Math.min(1,b+.04).toFixed(2)]}
- let neck=null;{const fr0=i=>{for(let j=y0;j<=y1;j++)if(lab[j*n+i]===best)return j;return y1},cx=Math.round(x0+(x1-x0)/2),w=x1-x0,c=Math.min(...[-1,0,1].map(o=>fr0(cx+o))),sd=(fr0(Math.round(cx-w*.2))+fr0(Math.round(cx+w*.2)))/2,mid2=(fr0(Math.round(cx-w*.08))+fr0(Math.round(cx+w*.08)))/2,depth=(c-sd)/(y1-y0),shape=(mid2-sd)/Math.max(1,c-sd);if(skinN>N*.02)neck=depth>.13&&shape<.62?'v':depth<.11?'crew':null}
+ let neck=null;{const fr0=i=>{for(let j=y0;j<=y1;j++)if(lab[j*n+i]===best)return j;return y1},cx=Math.round(x0+(x1-x0)/2),w=x1-x0,c=Math.min(...[-1,0,1].map(o=>fr0(cx+o))),sd=(fr0(Math.round(cx-w*.2))+fr0(Math.round(cx+w*.2)))/2,mid2=(fr0(Math.round(cx-w*.08))+fr0(Math.round(cx+w*.08)))/2,depth=(c-sd)/(y1-y0),shape=(mid2-sd)/Math.max(1,c-sd);neck=depth>.13&&shape<.62?'v':depth<.11?'crew':null}
  return{box,bg,inG,top:top&&hx(top),bot:bot&&hx(bot),mid:mid&&hx(mid),grad,gradAt,neck,onPerson:skinN>N*.02}}
 function garmentColors(im){const n=96,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');x.drawImage(im,0,0,n,n);const d=x.getImageData(0,0,n,n).data,px=(i,j)=>{const k=(j*n+i)*4;return[d[k],d[k+1],d[k+2]]};
  const cs=[px(1,1),px(n-2,1),px(1,n-2),px(n-2,n-2)],bg=[0,1,2].map(k=>cs.reduce((s,q)=>s+q[k],0)/4),pts=[];let x0=n,y0=n,x1=0,y1=0;
@@ -1141,12 +1141,13 @@ const ERRTXT={offline:'Could not download the on-device reader. Check your conne
 let readState={busy:false,msg:'',bad:false};const INC=!!(window.claude&&window.claude.use);
 // after the AI's read: overrule it with what can be measured in the photo
 async function photoCheck(r,srcs){if(!r||r._local||!srcs.length)return;const cat=CATS[r.category]?r.category:'top';if(!['top','outer','dress'].includes(cat))return;
- const pi=Number.isInteger(r.photo_index)&&srcs[r.photo_index]?r.photo_index:0;let im;try{im=await loadImgSrc(srcs[pi])}catch(e){return}const si=shirtInfo(im);if(!si||!si.top)return;
+ const pi0=Number.isInteger(r.photo_index)&&srcs[r.photo_index]?r.photo_index:0,cands=[];for(let i=0;i<Math.min(srcs.length,6);i++){try{const im2=await loadImgSrc(srcs[i]),s2=shirtInfo(im2);if(s2&&s2.top){const ar=s2.box[2]*s2.box[3],sc=ar+(s2.grad?.35:0)+(i===pi0?.15:0)+(s2.box[3]>.5&&s2.box[2]>.4?.2:0);cands.push({i,im:im2,si:s2,sc})}}catch(e){}}
+ if(!cands.length)return;cands.sort((a,b)=>b.sc-a.sc);const{i:pi,im,si}=cands[0];if(si.grad)for(const c of cands)if(!c.si.grad)c.sc-=1;
  const st=r.style=r.style||{},f=st.fabric=st.fabric||{},dd=(a,b)=>{const A=hexRGB(a),B=hexRGB(b);return Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2])};
  if(si.grad){f.pattern='gradient';f.base=si.top;f.secondary=si.bot;f.gradAt=si.gradAt;if(isHex(st.rib_color)&&dd(st.rib_color,si.top)<70)st.rib_color=null}
  else if(f.pattern==='gradient'&&dd(si.top,si.bot||si.top)<40)f.pattern='solid';
  if(si.neck==='crew'&&st.neckline==='v')st.neckline='crew';
- if(si.onPerson&&cat!=='outer'&&!(r.logos||[]).length){r.logos=[];for(const[a,b2,c2,d2,pos]of[[.52,.06,.48,.3,'chest-left'],[0,.06,.48,.3,'chest-right'],[.18,.3,.64,.34,'chest-center']]){const gb=[si.box[0]+si.box[2]*.19,si.box[1],si.box[2]*.62,si.box[3]],bx=findMark(im,gb,[a,b2,c2,d2],si.top,si.bg,{inG:si.inG,botHex:si.grad?si.bot:null,midHex:si.grad?si.mid:null,gbox:si.box});if(bx)r.logos.push({image:pi,box:bx,position:pos,width_cm:clamp(55*(bx[2]/gb[2]),3,32),keep_background:false,garment_box:si.box})}}}
+ if(cat!=='outer'&&!(r.logos||[]).length){r.logos=[];for(const[a,b2,c2,d2,pos]of[[.52,.06,.48,.3,'chest-left'],[0,.06,.48,.3,'chest-right'],[.18,.3,.64,.34,'chest-center']]){const gb=[si.box[0]+si.box[2]*.19,si.box[1],si.box[2]*.62,si.box[3]],bx=findMark(im,gb,[a,b2,c2,d2],si.top,si.bg,{inG:si.inG,botHex:si.grad?si.bot:null,midHex:si.grad?si.mid:null,gbox:si.box});if(bx)r.logos.push({image:pi,box:bx,position:pos,width_cm:clamp(55*(bx[2]/gb[2]),3,32),keep_background:false,garment_box:si.box})}}}
 async function applyVisuals(r,srcs,spec,cat){cat=cat||'top';const dec=[],flatW={top:.52,outer:.58,dress:.48,bottom:.46,shorts:.48,skirt:.46,shoes:.1,hat:.2}[cat]||.5,BB={},bb=async ix=>BB[ix]||(BB[ix]=bodyBoxOf(await loadImgSrc(srcs[ix]),cat));
  for(const lg of(Array.isArray(r.logos)?r.logos:[]).slice(0,4)){const ix=Number.isInteger(lg.image)&&srcs[lg.image]?lg.image:0;if(!srcs[ix]||!okBox(lg.box))continue;
   try{const c=await cropDecal(srcs[ix],lg.box,!!lg.keep_background,spec.fabric.base),pos=OPT.decalPos.includes(lg.position)?lg.position:'chest-center',t=c.trim,d={img:c.url,raw:c.raw,clean:1,ar:c.ar,pos,w:clamp((+lg.width_cm||8)*(t[2]-t[0]),1.5,40)};
@@ -1181,7 +1182,7 @@ async function readProduct(){if(!P.shots.length&&!(P.text||'').trim()){readState
   P.spec=cleanSpec(r.style,P.cat,defSpec(P.cat));await applyVisuals(r,P.shots.map(x=>x.src),P.spec,P.cat);P.color=P.spec.fabric.base;
   const ch=r.chart||{},pc=parseChart(ch);if(pc){Object.assign(P,pc);if(hasRanges(P))P.type='body';P.sel=Math.min(Math.floor((P.sizes.length-1)/2),P.sizes.length-1)}
   const ix=Number.isInteger(r.photo_index)&&P.shots[r.photo_index]?r.photo_index:0;if(P.shots[ix])P.thumb=await mini(P.shots[ix].src);
-  P.want=null;P.propT=null;P.exactLen=false;P.desc={summary:String(r.summary||'').slice(0,240),notes:String(r.fit_notes||'').slice(0,80)};P.on=true;
+  P.builtWith=BUILD;P.want=null;P.propT=null;P.exactLen=false;P.desc={summary:String(r.summary||'').slice(0,240),notes:String(r.fit_notes||'').slice(0,80)};P.on=true;
   readState={busy:false,bad:false,msg:ch.sizes?.length?`Built it from the photos with ${P.spec.decals.length} logo${P.spec.decals.length===1?'':'s'} and read ${P.sizes.length} sizes. Check them against the site.`:'Built it from the photos, but no size chart was found. Add a screenshot of the size chart and read again.'}}
  catch(e){readState={busy:false,bad:true,msg:(ERRTXT[e&&e.code]||'Claude could not finish reading. Press Read again.')+(e&&e.code?` (${e.code})`:'')}}
  renderProduct();refresh(1);if(!readState.bad)setTimeout(()=>$('#report')?.scrollIntoView({behavior:'smooth',block:'start'}),200)}
@@ -1203,7 +1204,7 @@ function setSpec(spec,path,v){if(path==='rib_on'){spec.rib_color=v?'#f4f4f0':nul
  if(path==='buttons'){spec.buttons=clamp(parseInt(v)||0,0,12);return}if(path.startsWith('fabric.'))spec.fabric[path.slice(7)]=v;else spec[path]=v}
 const shadeHex=hex=>{const n=parseInt(hex.slice(1),16),l=(.3*(n>>16&255)+.59*(n>>8&255)+.11*(n&255))/255;return l>.55?'#161616':'#f4f4f4'};
 function renderProduct(){const f=CATS[P.cat].f,okUrl=/^https:\/\//i.test(P.url||'');
- $('#prodForm').innerHTML=`<p class="note" style="text-align:right;margin:0 0 6px;font-size:12px">Drape version: ${BUILD}</p><div id="layersBox">${layersHTML()}</div><h3><span class="stepn">1</span>Product link</h3>
+ $('#prodForm').innerHTML=`<p class="note" style="text-align:right;margin:0 0 6px;font-size:12px">Drape version: ${BUILD}</p>${P.on&&P.builtWith!==BUILD?`<p class="note" style="margin:0 0 10px;padding:10px 12px;border:1px solid #e0b100;border-radius:10px">This product was read by an older version of Drape. Press <b>Read</b> again to rebuild it with the latest fixes.</p>`:''}<div id="layersBox">${layersHTML()}</div><h3><span class="stepn">1</span>Product link</h3>
  <div class="read"><input class="txt" id="pUrl" type="url" inputmode="url" placeholder="Paste the product page link" value="${esc(P.url)}" style="flex:1;min-width:220px">${okUrl?`<a class="btn" href="${esc(P.url)}" target="_blank" rel="noopener">Open page ↗</a>`:''}</div>
  <h3><span class="stepn">2</span>Photos and size chart <small>screenshots from the product page</small></h3>
  <div class="drop" id="drop"><div class="read"><label class="btn">Add screenshots<input type="file" id="shotIn" accept="image/png,image/jpeg,image/webp" multiple></label><span class="note">or drop them here, or paste with Ctrl/⌘+V. Add the front photo, a close-up if there is one, and the size chart.</span></div>
