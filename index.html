@@ -691,7 +691,7 @@ function topPiece(g0,layer){const W0=WXF;try{topPiece0(g0,layer)}finally{WXF=W0}
   const base=y=>gi(BA,y,h),ca=Math.max(cm(g.chest)/K,gi(TU,L.chest,h)*pad+.002);
   const loose=clamp((g.chest-b.chest)/400,.004,.035),fq=sp.skirt==='pleated'&&g.cat==='dress'?18:8;
   const fold=y=>y>L.chest?0:(g.cat==='dress'&&y<L.hip?(sp.skirt==='pleated'?.05:.03):loose)*clamp((L.chest-y)/(L.chest-hem),0,1);
-  const aFn0=y=>{if(y>=L.chest){const t=Math.min(1,(y-L.chest)/(L.shoulder-.005*h-L.chest)),s3=t*t*(3-2*t);return Math.max(base(y)+.001,lerp(ca,base(y)+.002,s3))}let a=Math.max(base(y),cm(Cg(y))/K);if(sp.hem==='ribbed'&&y<hem+.035*h)a=Math.max(base(y),a*.96);return a};
+  const yHang=L.shoulder+.004*h,aHang=base(yHang)+.002,aFn0=y=>{if(y>=L.chest){const u=Math.min(1,(y-L.chest)/(yHang-L.chest));return Math.max(base(y)+.001,y>=yHang?base(y)+.002:lerp(ca,aHang,Math.pow(u,1.35)))}let a=Math.max(base(y),cm(Cg(y))/K);if(sp.hem==='ribbed'&&y<hem+.035*h)a=Math.max(base(y),a*.96);return a};
   // where the shirt rests on the layer beneath, its folds billow outward instead of sinking in (eased smoothly in height)
   const nF=160,fy=i=>lerp(hem,L.chest,i/nF),RB=[];for(let i=0;i<=nF;i++){const y=fy(i),a=fold(y),room=Math.max(0,1-(base(y)+.001)/Math.max(1e-4,aFn0(y)));RB.push(a>1e-5?clamp(1-room/(1.15*a),0,1):0)}
   const RS=RB.map((_,i)=>{let a=0,w=0;for(let k=-14;k<=14;k++){const j=clamp(i+k,0,nF),q=Math.exp(-(k*k)/60);a+=Math.max(RB[j],RB[i]*.0)*q;w+=q}return Math.max(RB[i],a/w)});
@@ -706,16 +706,21 @@ function topPiece(g0,layer){const W0=WXF;try{topPiece0(g0,layer)}finally{WXF=W0}
   const nb=t=>{const at=Math.abs(t);if((NL==='v'||NL==='wrap'||NL==='lapel')&&at<VW)return vb+at/VW*(neckTop-vb);
    if(NL==='scoop'&&at<1.3)return neckTop-.06*h*Math.max(0,Math.cos(t*1.2));if(NL==='square'&&at<.6)return neckTop-.05*h;if(NL==='boat'&&at<1.35)return neckTop-.02*h*Math.cos(t);return neckTop};
   const lift=t=>sp.hem==='curved'?.045*h*Math.sin(t)**2:0;LASTLIFT=lift;
-  const warp=(x,y,z)=>{let t=Math.atan2(x,z),r=Math.hypot(x,z),ny=y+lift(t)*clamp(1-(y-hem)/(.12*h),0,1);const lim=nb(t);if(ny>lim)ny=lim;if(ny!==y)r*=aFn(ny)/Math.max(1e-4,aFn(y));if(sp.closure==='open'&&Math.abs(t)<.1)t=(t<0?-1:1)*.1;return[Math.sin(t)*r,ny,Math.cos(t)*r]};
+  const kz=y=>{if(y<=L.chest)return 0;const u=clamp((y-L.chest)/(L.shoulder-L.chest),0,1),s3=u*u*(3-2*u);return .42*s3*(1-clamp((y-(L.shoulder+.008*h))/(.022*h),0,1))};
+  const warp=(x,y,z)=>{let t=Math.atan2(x,z),r=Math.hypot(x,z),ny=y+lift(t)*clamp(1-(y-hem)/(.12*h),0,1);const lim=nb(t);if(ny>lim)ny=lim;if(ny!==y)r*=aFn(ny)/Math.max(1e-4,aFn(y));if(sp.closure==='open'&&Math.abs(t)<.1)t=(t<0?-1:1)*.1;return[Math.sin(t)*r,ny,Math.cos(t)*r*(1+kz(ny)*Math.sin(t)**2)]};
   {const W0=WXF,ySP=L.shoulder-.025*h,xc=shA-upR*.8,rS=upR*1.3+.003+.005*(layer-2)+clamp((g.chest-b.chest)/600,0,.02),yTop=ySP+.56*rS,xTop=xc+.83*rS,yN=.84*h,y1=ySP-.6*rS,y2=y1-.06*h;
-   const hw=y=>y>=yN?0:y>=yTop?lerp(xTop,nkA*1.42,Math.pow((y-yTop)/(yN-yTop),.85)):y>=ySP?xc+Math.sqrt(Math.max(0,rS*rS-(y-ySP)**2)):xc+rS;
-   WXF=y=>{if(y<y2||y>=yN)return W0(y);let m=Math.max(1,hw(y)/Math.max(1e-4,aFn(y)*W0(y)));if(y<y1){const t=(y-y2)/(y1-y2);m=1+(m-1)*t*t*(3-2*t)}return W0(y)*m}}
+   const xd=xc+upR*.06,yd=ySP-upR*.6,dlt=y=>{const q=(y-yd)/(upR*1.8+.006);return q*q>=1?0:xd+(upR*1.1+.007)*Math.sqrt(1-q*q)};// the shoulder muscle under the sleeve head, plus clearance
+   const hw0=y=>y>=yN?0:y>=yTop?lerp(xTop,nkA*1.42,Math.pow((y-yTop)/(yN-yTop),.85)):y>=ySP?xc+Math.sqrt(Math.max(0,rS*rS-(y-ySP)**2)):xc+rS,hw=y=>{if(y>=yN)return 0;const p=hw0(y),q=dlt(y),k=.018;return(p+q+Math.sqrt((p-q)**2+k*k))/2-k/2*.6};
+   // above the chest the designed shoulder line sets the width (narrower than the hanging drape would make it), never closer than the layer beneath
+   WXF=y=>{if(y<y2||y>=yN)return W0(y);const aw=Math.max(1e-4,aFn(y)*W0(y)),r=hw(y)/aw,fl=(base(y)*W0(y)+.006)/aw;let m=Math.max(1,r);
+    if(y>L.chest){const t=clamp((y-L.chest)/(.04*h),0,1),s3=t*t*(3-2*t);m=lerp(m,Math.max(r,fl),s3)}
+    if(y<y1){const t=(y-y2)/(y1-y2);m=1+(m-1)*t*t*(3-2*t)}return W0(y)*m}}
   const pitA=sp.sleeve&&sp.sleeve!=='none'?clamp(.01+loose*.4,.01,.022):0,yPit=L.chest+.012*h,crT=pitA?(t,y)=>{const dy=y-yPit;if(dy>.01*h||dy<-.14*h)return 0;const at=Math.abs(t),a=aFn(y);let v=0;
    for(const fb of[1,-1]){const ds=(fb>0?at-(Math.PI/2-.12):(Math.PI/2+.12)-at)*a,r=Math.hypot(ds,dy);if(r<.006*h||r>.13*h||ds>.01*h)continue;const th=Math.atan2(-dy,-ds),q=th*3.2+.6*Math.sin(th*7+fb+(t>0?1.7:0)),env=Math.exp(-r/(.045*h))*clamp((r-.006*h)/(.02*h),0,1)*clamp(1-Math.abs(th-.75)/.95,0,1);
     v+=pitA*env*(.75+.25*Math.sin(th*5+fb*2))*creaseW(q*2*Math.PI)}return v}:null;
-  torsoPiece(hem,neckTop,aFn,eFn,TH.top,sp,{warp,foldN:fq,fold:fold2,crease:crT});
+  const TUb=TU.slice();torsoPiece(hem,neckTop,aFn,eFn,TH.top,sp,{warp,foldN:fq,fold:fold2,crease:crT});for(let i=0;i<=N;i++){const y=i/N*h;if(y>L.chest+.01*h&&y<neckTop)TU[i]=Math.min(TU[i],TUb[i]*1.06+.008)*(1+kz(y)*.1)}
   sleeves(sp,g.cat,cls(chE,TH.top));if(heat)return;
-  const S2=surfOf(aFn,fold2,fq),dk=darkHex(f.base),th=darkHex(f.base,.86),knit=knitLike(f);
+  const S2b=surfOf(aFn,fold2,fq),S2=(t,y,o)=>{const v=S2b(t,y,o);v.z*=1+kz(y)*Math.sin(t)**2;return v},dk=darkHex(f.base),th=darkHex(f.base,.86),knit=knitLike(f);
   // hem: rolled edge + stitching
   if(sp.hem==='ribbed'){const rf=ribF(sp),rp=[];for(let i=0;i<=6;i++){const y=lerp(hem,hem+.035*h,i/6);rp.push([aFn(y)*foldF(0,y,fold2(y),fq)*1.004+.001,y])}root.add(glathe(rp,{mat:fabMat(rf),tile:tileM(rf),seg:128}));seam(path(t=>S2(t,hem+.035*h,.003),0,Math.PI*2,90),dk)}
   else{rim(path(t=>S2(t,hem+lift(t),.0006),-Math.PI,Math.PI,120),f,root,.0022);stitches(path(t=>S2(t,hem+lift(t)+.014,.0018),-Math.PI,Math.PI,140),th);if(knit)stitches(path(t=>S2(t,hem+lift(t)+.02,.0018),-Math.PI,Math.PI,140),th)}
