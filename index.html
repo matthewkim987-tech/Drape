@@ -228,7 +228,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const BUILD='Dec 24, 5:15 PM';
+const BUILD='Dec 24, 5:00 PM (b)';
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -375,7 +375,7 @@ function cleanLogo(src,o={}){const hx=v=>{const n=parseInt(String(v||'#000').sli
  const bc=new Array(K2).fill(0);let bt=0;const bw=Math.max(2,Math.round(Math.min(W,H)*.02));for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(i<bw||j<bw||i>=W-bw||j>=H-bw){bc[lab[j*W+i]]++;bt++}
  const near=(a,b2,t)=>Math.hypot(a[0]-b2[0],a[1]-b2[1],a[2]-b2[2])<t,borderMain=C[bc.indexOf(Math.max(...bc))],patch=o.keep&&!(base&&near(borderMain,base,70));
  const gA=o.grad?hx(o.grad.top):null,gB=o.grad?hx(o.grad.bot):null,segD=cc=>{const v=[0,1,2].map(q=>gB[q]-gA[q]),vv=v[0]**2+v[1]**2+v[2]**2+1e-6,t=clamp(((cc[0]-gA[0])*v[0]+(cc[1]-gA[1])*v[1]+(cc[2]-gA[2])*v[2])/vv,-.1,1.1);return Math.hypot(...[0,1,2].map(q=>cc[q]-gA[q]-t*v[q]))};
- const isBg=C.map((cc,k)=>!patch&&(bc[k]/bt>.15||(base&&near(cc,base,40))||(gA&&segD(cc)<34&&bc[k]/bt>.02)));C.forEach((cc,k)=>{if(!isBg[k]&&!patch&&C.some((q,m)=>isBg[m]&&near(cc,q,26)))isBg[k]=true});if(isBg.every(Boolean))return null;
+ const isBg=C.map((cc,k)=>!patch&&(bc[k]/bt>.15||(base&&near(cc,base,40))||(gA&&segD(cc)<34&&bc[k]/bt>.07)));C.forEach((cc,k)=>{if(!isBg[k]&&!patch&&C.some((q,m)=>isBg[m]&&near(cc,q,26)))isBg[k]=true});if(isBg.every(Boolean))return null;
  const A=new Float32Array(n),FG=new Int8Array(n).fill(-1);for(let p=0;p<n;p++){if(patch){A[p]=1;continue}let db=1e9,df=1e9,bi=0,fi=0;for(let k=0;k<K2;k++){const dd=dist(p,C[k]);if(isBg[k]){if(dd<db){db=dd;bi=k}}else if(dd<df){df=dd;fi=k}}
   const bgc=C[bi],fgc=C[fi],v=[fgc[0]-bgc[0],fgc[1]-bgc[1],fgc[2]-bgc[2]],vv=v[0]**2+v[1]**2+v[2]**2+1e-6,o4=p*4,al=((d[o4]-bgc[0])*v[0]+(d[o4+1]-bgc[1])*v[1]+(d[o4+2]-bgc[2])*v[2])/vv;FG[p]=fi;A[p]=df<18?1:db<14?0:clamp((al-.36)/.28,0,1)}
  // connected pieces: drop specks and pieces cut off by the crop edge (a slice of a neighbouring print)
@@ -393,7 +393,7 @@ function cleanLogo(src,o={}){const hx=v=>{const n=parseInt(String(v||'#000').sli
  x.putImageData(id,0,0);const m=Math.round(Math.max(x1-x0,y1-y0)*.03);x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(W-1,x1+m);y1=Math.min(H-1,y1+m);
  const out=document.createElement('canvas');out.width=x1-x0+1;out.height=y1-y0+1;out.getContext('2d').drawImage(c,x0,y0,out.width,out.height,0,0,out.width,out.height);
  return{canvas:out,trim:[x0/W,y0/H,(x1+1)/W,(y1+1)/H]}}
-async function cropDecal(src,box,keep,base,grad){const c=await cropTo(src,box,900,.06),raw=c.toDataURL('image/png'),cl=cleanLogo(c,{keep,base,grad});
+async function cropDecal(src,box,keep,base,grad){const c=await cropTo(src,box,900,grad?.14:.06),raw=c.toDataURL('image/png'),cl=cleanLogo(c,{keep,base,grad});
  if(!cl)return{url:raw,ar:c.height/c.width,trim:[0,0,1,1],raw};return{url:cl.canvas.toDataURL('image/png'),ar:cl.canvas.height/cl.canvas.width,trim:cl.trim,raw}}
 // re-clean a logo already on a garment (from its stored cut), keeping where it sits
 async function recleanDecal(d,base){const im=await loadImgSrc(d.raw||d.img),c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);const cl=cleanLogo(c,{base});if(!cl)return false;
@@ -1108,7 +1108,7 @@ async function localRead(srcs,ctx){const pg=ctx.progress||(()=>{}),r={_local:tru
  const hc=cat==='hat'?hatColors(im):null;if(hc&&hc.crown){st.fabric.base=hc.crown;col.base=hc.crown;col.box=hc.box;if(hc.brim&&Math.hypot(...[0,2,4].map(q=>parseInt(hc.brim.slice(1+q,3+q),16)-parseInt(hc.crown.slice(1+q,3+q),16)))>60)st.brim=hc.brim;st.fabric.secondary=st.brim||col.secondary;st.trim=st.brim||col.secondary}
  const top=cat==='top'||cat==='outer'||cat==='dress',si=top?shirtInfo(im):null;if(si&&si.top){col.box=si.box;col.base=si.top;st.fabric.base=si.top;if(si.grad){st.fabric.pattern='gradient';st.fabric.secondary=si.bot;st.fabric.gradAt=si.gradAt}else if(si.bot&&si.bot!==si.top)st.fabric.secondary=st.fabric.secondary||si.bot}
  if(top&&kind.collar!=='lapel'&&cat!=='outer')st.sleeve=await ask([['a sleeveless top','none'],['a short-sleeved top','short'],['a long-sleeved top','long']]);
- if(top&&st.neckline==='crew')st.neckline=await ask([['a crew neck top','crew'],['a v-neck top','v'],['a turtleneck','turtle'],['a mock neck top','mock'],['a scoop neck top','scoop']]);
+ if(top&&st.neckline==='crew')st.neckline=await ask([['a crew neck top','crew'],['a v-neck top','v'],['a turtleneck','turtle'],['a mock neck top','mock'],['a scoop neck top','scoop']]);if(top&&si&&si.neck==='crew'&&st.neckline==='v')st.neckline='crew';
  if(top)st.fit=await ask([['an oversized boxy fit','oversized'],['a slim fitted cut','slim'],['a regular fit','regular']]);
  if(cat==='top')st.length=await ask([['a cropped top','cropped'],['a regular length top','hip'],['a long longline top','thigh']]);
  if(cat==='bottom'||cat==='shorts'){st.leg=await ask([['skinny pants','skinny'],['slim pants','slim'],['straight leg pants','straight'],['wide leg pants','wide'],['baggy loose pants','baggy'],['balloon barrel leg pants curved at the knee','balloon'],['flared bootcut pants','flare']]);st.rise=await ask([['high-waisted pants','high'],['mid-rise pants','mid'],['low-rise pants','low']])}
