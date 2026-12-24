@@ -228,7 +228,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const BUILD='Dec 24, 4:55 PM';
+const BUILD='Dec 24, 5:15 PM';
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -374,7 +374,8 @@ function cleanLogo(src,o={}){const hx=v=>{const n=parseInt(String(v||'#000').sli
  C=C.filter(Boolean);const K2=C.length;const dist=(p,cc)=>Math.hypot(d[p*4]-cc[0],d[p*4+1]-cc[1],d[p*4+2]-cc[2]),lab=new Uint8Array(n);for(let p=0;p<n;p++){let bi=0,bd=1e9;for(let k=0;k<K2;k++){const dd=dist(p,C[k]);if(dd<bd){bd=dd;bi=k}}lab[p]=bi}
  const bc=new Array(K2).fill(0);let bt=0;const bw=Math.max(2,Math.round(Math.min(W,H)*.02));for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(i<bw||j<bw||i>=W-bw||j>=H-bw){bc[lab[j*W+i]]++;bt++}
  const near=(a,b2,t)=>Math.hypot(a[0]-b2[0],a[1]-b2[1],a[2]-b2[2])<t,borderMain=C[bc.indexOf(Math.max(...bc))],patch=o.keep&&!(base&&near(borderMain,base,70));
- const isBg=C.map((cc,k)=>!patch&&(bc[k]/bt>.15||(base&&near(cc,base,40))));C.forEach((cc,k)=>{if(!isBg[k]&&!patch&&C.some((q,m)=>isBg[m]&&near(cc,q,26)))isBg[k]=true});if(isBg.every(Boolean))return null;
+ const gA=o.grad?hx(o.grad.top):null,gB=o.grad?hx(o.grad.bot):null,segD=cc=>{const v=[0,1,2].map(q=>gB[q]-gA[q]),vv=v[0]**2+v[1]**2+v[2]**2+1e-6,t=clamp(((cc[0]-gA[0])*v[0]+(cc[1]-gA[1])*v[1]+(cc[2]-gA[2])*v[2])/vv,-.1,1.1);return Math.hypot(...[0,1,2].map(q=>cc[q]-gA[q]-t*v[q]))};
+ const isBg=C.map((cc,k)=>!patch&&(bc[k]/bt>.15||(base&&near(cc,base,40))||(gA&&segD(cc)<34&&bc[k]/bt>.02)));C.forEach((cc,k)=>{if(!isBg[k]&&!patch&&C.some((q,m)=>isBg[m]&&near(cc,q,26)))isBg[k]=true});if(isBg.every(Boolean))return null;
  const A=new Float32Array(n),FG=new Int8Array(n).fill(-1);for(let p=0;p<n;p++){if(patch){A[p]=1;continue}let db=1e9,df=1e9,bi=0,fi=0;for(let k=0;k<K2;k++){const dd=dist(p,C[k]);if(isBg[k]){if(dd<db){db=dd;bi=k}}else if(dd<df){df=dd;fi=k}}
   const bgc=C[bi],fgc=C[fi],v=[fgc[0]-bgc[0],fgc[1]-bgc[1],fgc[2]-bgc[2]],vv=v[0]**2+v[1]**2+v[2]**2+1e-6,o4=p*4,al=((d[o4]-bgc[0])*v[0]+(d[o4+1]-bgc[1])*v[1]+(d[o4+2]-bgc[2])*v[2])/vv;FG[p]=fi;A[p]=df<18?1:db<14?0:clamp((al-.36)/.28,0,1)}
  // connected pieces: drop specks and pieces cut off by the crop edge (a slice of a neighbouring print)
@@ -392,7 +393,7 @@ function cleanLogo(src,o={}){const hx=v=>{const n=parseInt(String(v||'#000').sli
  x.putImageData(id,0,0);const m=Math.round(Math.max(x1-x0,y1-y0)*.03);x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(W-1,x1+m);y1=Math.min(H-1,y1+m);
  const out=document.createElement('canvas');out.width=x1-x0+1;out.height=y1-y0+1;out.getContext('2d').drawImage(c,x0,y0,out.width,out.height,0,0,out.width,out.height);
  return{canvas:out,trim:[x0/W,y0/H,(x1+1)/W,(y1+1)/H]}}
-async function cropDecal(src,box,keep,base){const c=await cropTo(src,box,900,.06),raw=c.toDataURL('image/png'),cl=cleanLogo(c,{keep,base});
+async function cropDecal(src,box,keep,base,grad){const c=await cropTo(src,box,900,.06),raw=c.toDataURL('image/png'),cl=cleanLogo(c,{keep,base,grad});
  if(!cl)return{url:raw,ar:c.height/c.width,trim:[0,0,1,1],raw};return{url:cl.canvas.toDataURL('image/png'),ar:cl.canvas.height/cl.canvas.width,trim:cl.trim,raw}}
 // re-clean a logo already on a garment (from its stored cut), keeping where it sits
 async function recleanDecal(d,base){const im=await loadImgSrc(d.raw||d.img),c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);const cl=cleanLogo(c,{base});if(!cl)return false;
@@ -1147,10 +1148,10 @@ async function photoCheck(r,srcs){if(!r||r._local||!srcs.length)return;const cat
  if(si.grad){f.pattern='gradient';f.base=si.top;f.secondary=si.bot;f.gradAt=si.gradAt;if(isHex(st.rib_color)&&dd(st.rib_color,si.top)<70)st.rib_color=null}
  else if(f.pattern==='gradient'&&dd(si.top,si.bot||si.top)<40)f.pattern='solid';
  if(si.neck==='crew'&&st.neckline==='v')st.neckline='crew';
- if(cat!=='outer'&&!(r.logos||[]).length){r.logos=[];for(const[a,b2,c2,d2,pos]of[[.52,.06,.48,.3,'chest-left'],[0,.06,.48,.3,'chest-right'],[.18,.3,.64,.34,'chest-center']]){const gb=[si.box[0]+si.box[2]*.19,si.box[1],si.box[2]*.62,si.box[3]],bx=findMark(im,gb,[a,b2,c2,d2],si.top,si.bg,{inG:si.inG,botHex:si.grad?si.bot:null,midHex:si.grad?si.mid:null,gbox:si.box});if(bx)r.logos.push({image:pi,box:bx,position:pos,width_cm:clamp(55*(bx[2]/gb[2]),3,32),keep_background:false,garment_box:si.box})}}}
+ if(cat!=='outer'){const ai=(r.logos||[]).filter(l=>l&&/^(sleeve|back)/.test(l.position||'')),own=[];for(const[a,b2,c2,d2,pos]of[[.52,.06,.48,.3,'chest-left'],[0,.06,.48,.3,'chest-right'],[.18,.3,.64,.34,'chest-center']]){const gb=[si.box[0]+si.box[2]*.19,si.box[1],si.box[2]*.62,si.box[3]],bx=findMark(im,gb,[a,b2,c2,d2],si.top,si.bg,{inG:si.inG,botHex:si.grad?si.bot:null,midHex:si.grad?si.mid:null,gbox:si.box});if(bx)own.push({image:pi,box:bx,position:pos,width_cm:clamp(55*(bx[2]/gb[2]),3,32),keep_background:false,garment_box:si.box})}if(own.length||!(r.logos||[]).length)r.logos=[...own,...ai]}}
 async function applyVisuals(r,srcs,spec,cat){cat=cat||'top';const dec=[],flatW={top:.52,outer:.58,dress:.48,bottom:.46,shorts:.48,skirt:.46,shoes:.1,hat:.2}[cat]||.5,BB={},bb=async ix=>BB[ix]||(BB[ix]=bodyBoxOf(await loadImgSrc(srcs[ix]),cat));
  for(const lg of(Array.isArray(r.logos)?r.logos:[]).slice(0,4)){const ix=Number.isInteger(lg.image)&&srcs[lg.image]?lg.image:0;if(!srcs[ix]||!okBox(lg.box))continue;
-  try{const c=await cropDecal(srcs[ix],lg.box,!!lg.keep_background,spec.fabric.base),pos=OPT.decalPos.includes(lg.position)?lg.position:'chest-center',t=c.trim,d={img:c.url,raw:c.raw,clean:1,ar:c.ar,pos,w:clamp((+lg.width_cm||8)*(t[2]-t[0]),1.5,40)};
+  try{const c=await cropDecal(srcs[ix],lg.box,!!lg.keep_background,spec.fabric.base,spec.fabric.pattern==='gradient'?{top:spec.fabric.base,bot:spec.fabric.secondary}:null),pos=OPT.decalPos.includes(lg.position)?lg.position:'chest-center',t=c.trim,d={img:c.url,raw:c.raw,clean:1,ar:c.ar,pos,w:clamp((+lg.width_cm||8)*(t[2]-t[0]),1.5,40)};
    if(!/^(sleeve|shoe|hat)/.test(pos)&&cat!=='shoes'&&cat!=='hat'){const g=okBox(lg.garment_box)?lg.garment_box:await bb(ix),pd=.06,b0=[lg.box[0]-lg.box[2]*pd,lg.box[1]-lg.box[3]*pd,lg.box[2]*(1+2*pd),lg.box[3]*(1+2*pd)];
     const bt=[b0[0]+b0[2]*t[0],b0[1]+b0[3]*t[1],b0[2]*(t[2]-t[0]),b0[3]*(t[3]-t[1])];d.proj=[(bt[0]-g[0])/g[2],(bt[0]+bt[2]-g[0])/g[2],(bt[1]-g[1])/g[3],(bt[1]+bt[3]-g[1])/g[3]].map(v=>clamp(v,-.3,1.3));d.face=/^(back|hip-back|waistband-back)/.test(pos)?'back':'front';d.w=clamp((d.proj[1]-d.proj[0])*flatW*100,1.5,45)}
    dec.push(d)}catch(e){}}
