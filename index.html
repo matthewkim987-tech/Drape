@@ -228,7 +228,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const BUILD='Dec 24, 5:25 PM';
+const BUILD='Dec 24, 5:45 PM';
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -578,9 +578,11 @@ function build(){if(!R3.root)return;const root=R3.root;
    k+=(F?.015:.022)*G2(t,y,Math.PI+s*.55,.765*h,.35,.03*h)+(F?.085:.06)*G2(t,y,Math.PI+s*.5,L.hip-.006*h,.5,.032*h)+.018*G2(t,y,s*.55,.826*h,.35,.005*h)+(F?0:.02)*G2(t,y,s*1.55,.78*h,.35,.03*h)}
   if(!F)for(const yy of[L.waist+.02*h,L.waist+.05*h])for(const s of[-1,1])k+=.008*G2(t,y,s*.13,yy,.1,.012*h);
   return k-.03*G2(t,y,0,L.waist-.004*h,.07,.006*h)-.022*G2(t,y,Math.PI,.62*h,.09,.15*h)-(F?.012:0)*G2(t,y,0,L.chest,.12,.025*h)};
- const TBp=grid(torso,h);TB=cover(torso,tBump,h);TU=TB.slice();WXF=wx;
+ // a man's pelvis is deep (glutes) rather than wide: narrower from the front than a round section of the same girth
+ const hipX=y=>{if(y>=L.waist)return 1;const t=y>L.hip?clamp((L.waist-y)/(L.waist-L.hip),0,1):1,e=t*t*(3-2*t);return 1-(F?.035:.1)*e},wxh=y=>wx(y)*hipX(y);
+ const TBp=grid(torso,h);TB=cover(torso,tBump,h);TU=TB.slice();WXF=wxh;
  const tp=[];for(let i=0;i<=160;i++){const y=lerp(L.crotch-.012*h,.89*h,i/160);tp.push([Math.max(.004,torso(y)),y])}
- {const tm=lathe(tp,skin,.75,96);deform(tm.geometry,tBump);const ps=tm.geometry.attributes.position;for(let i=0;i<ps.count;i++)ps.setX(i,ps.getX(i)*wx(ps.getY(i)));tm.geometry.computeVertexNormals();root.add(tm)}
+ {const tm=lathe(tp,skin,.75,96);deform(tm.geometry,tBump);const ps=tm.geometry.attributes.position;for(let i=0;i<ps.count;i++)ps.setX(i,ps.getX(i)*wxh(ps.getY(i)));tm.geometry.computeVertexNormals();root.add(tm)}
  // head and face
  {const hp=[[.004,.866*h],[.018*h,.869*h],[(F?.031:.035)*h,.882*h],[.046*h,.9*h],[.051*h,.922*h],[.052*h,.945*h],[.048*h,.968*h],[.036*h,.986*h],[.018*h,.996*h],[.003,.999*h]].map(p=>new THREE.Vector2(p[0],p[1]));
   const hg=new THREE.LatheGeometry(new THREE.SplineCurve(hp).getPoints(60),72),hpos=hg.attributes.position;for(let i=0;i<hpos.count;i++){const y=hpos.getY(i),z=hpos.getZ(i);if(z>0&&y<.905*h)hpos.setZ(i,z*(1+.12*clamp((.905*h-y)/(.035*h),0,1)))}
@@ -1074,7 +1076,10 @@ function shirtInfo(im){const n=160,c=document.createElement('canvas');c.width=c.
  let gradAt=null;if(grad){const v=[0,1,2].map(q=>bot[q]-top[q]),vv=v[0]**2+v[1]**2+v[2]**2,T=[];for(let j=y0;j<=y1;j++){const ts=[];for(let i=Math.round(x0+(x1-x0)*.2);i<=Math.round(x0+(x1-x0)*.8);i++){const k=j*n+i;if(lab[k]!==best)continue;const p=px(k),t=((p[0]-top[0])*v[0]+(p[1]-top[1])*v[1]+(p[2]-top[2])*v[2])/vv,off=Math.hypot(...[0,1,2].map(q=>p[q]-top[q]-t*v[q]));if(off<45)ts.push(clamp(t,0,1))}ts.sort((a,b)=>a-b);T.push(ts.length>3?ts[ts.length>>1]:null)}
   const S=T.map((t,i)=>{let a=0,c=0;for(let k=i-3;k<=i+3;k++)if(T[k]!=null){a+=T[k];c++}return c?a/c:null}),fr=i=>i/(S.length-1),first=th=>{for(let i=Math.round(S.length*.14);i<S.length;i++)if(S[i]!=null&&S[i]>th)return fr(i);return null};const a=first(.22),b=first(.85),vs=S.filter(v=>v!=null),q=f=>{const k=vs.slice(Math.round(vs.length*f[0]),Math.round(vs.length*f[1]));return k.length?k.reduce((x,y)=>x+y,0)/k.length:.5},lo=q([.12,.35]),hi=q([.8,1]);if(a!=null&&b!=null&&b>a)gradAt=[+Math.max(0,a-.1).toFixed(2),+Math.min(1,b+.04).toFixed(2)];if(!(lo<.3&&hi>.7&&(dd(top,bot)>55||hi-lo>.6)))grad=false,gradAt=null}
  let neck=null;{const fr0=i=>{for(let j=y0;j<=y1;j++)if(lab[j*n+i]===best)return j;return y1},cx=Math.round(x0+(x1-x0)/2),w=x1-x0,c=Math.min(...[-1,0,1].map(o=>fr0(cx+o))),sd=(fr0(Math.round(cx-w*.2))+fr0(Math.round(cx+w*.2)))/2,mid2=(fr0(Math.round(cx-w*.08))+fr0(Math.round(cx+w*.08)))/2,depth=(c-sd)/(y1-y0),shape=(mid2-sd)/Math.max(1,c-sd);neck=depth>.13&&shape<.62?'v':depth<.11?'crew':null}
- return{box,bg,bgs:bgs.map(hx),inG,top:top&&hx(top),bot:bot&&hx(bot),mid:mid&&hx(mid),grad,gradAt,neck,onPerson:skinN>N*.02}}
+ let neckOff=null;{const rowsN=[];for(let j=y0;j<=y0+Math.round((y1-y0)*.16);j++){let L=-1,Rr=-1;const cx=Math.round((x0+x1)/2);for(let i=cx;i>=x0;i--)if(lab[j*n+i]===best){L=i;break}for(let i=cx;i<=x1;i++)if(lab[j*n+i]===best){Rr=i;break}if(L>=0&&Rr>=0&&Rr-L>2){let gl=L,gr=Rr;while(gl>x0&&lab[j*n+gl]===best)gl--;while(gr<x1&&lab[j*n+gr]===best)gr++;rowsN.push({mid:(L+Rr)/2,sh:(gl+gr)/2})}}
+  if(rowsN.length>2){const m=rowsN.reduce((a,q)=>a+q.mid,0)/rowsN.length,sh=rowsN.reduce((a,q)=>a+q.sh,0)/rowsN.length;neckOff=Math.abs(m-sh)/Math.max(1,x1-x0)}}
+ let sym=0;{let m=0,t=0;const cx2=x0+x1;for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const a=lab[j*n+i]===best,mi=cx2-i;if(!a)continue;t++;if(mi>=0&&mi<n&&lab[j*n+mi]===best)m++}sym=t?m/t:0}
+ return{box,bg,bgs:bgs.map(hx),sym,neckOff,area:bestN/N,inG,top:top&&hx(top),bot:bot&&hx(bot),mid:mid&&hx(mid),grad,gradAt,neck,onPerson:skinN>N*.02}}
 function garmentColors(im){const n=96,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');x.drawImage(im,0,0,n,n);const d=x.getImageData(0,0,n,n).data,px=(i,j)=>{const k=(j*n+i)*4;return[d[k],d[k+1],d[k+2]]};
  const cs=[px(1,1),px(n-2,1),px(1,n-2),px(n-2,n-2)],bg=[0,1,2].map(k=>cs.reduce((s,q)=>s+q[k],0)/4),pts=[];let x0=n,y0=n,x1=0,y1=0;
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const p=px(i,j);if(Math.hypot(p[0]-bg[0],p[1]-bg[1],p[2]-bg[2])>40){pts.push(p);x0=Math.min(x0,i);x1=Math.max(x1,i);y0=Math.min(y0,j);y1=Math.max(y1,j)}}
@@ -1142,8 +1147,12 @@ const ERRTXT={offline:'Could not download the on-device reader. Check your conne
  invalid_json:'Claude answered in the wrong format. Press Read again.',refused:'Claude declined to read these images.',session_expired:'Sign in to Claude again, then retry.',sampling_disabled:'Claude is not available on this account here.'};
 let readState={busy:false,msg:'',bad:false};const INC=!!(window.claude&&window.claude.use);
 // after the AI's read: overrule it with what can be measured in the photo
+// order the screenshots: straight-on product photos first, angled photos dropped when straight ones exist; size charts and other screenshots kept
+async function rankShots(srcs){const info=[];for(let i=0;i<srcs.length;i++){let si=null;try{si=shirtInfo(await loadImgSrc(srcs[i]))}catch(e){}const photo=!!(si&&si.area>.12&&si.box[3]>.35);info.push({i,src:srcs[i],photo,sym:photo?(si.neckOff!=null?1-si.neckOff*8:si.sym):0,area:photo?si.area:0})}
+ const ph=info.filter(q=>q.photo);if(ph.length<2)return{srcs,dropped:0};const best=Math.max(...ph.map(q=>q.sym)),keep=ph.filter(q=>q.sym>=best-.12).sort((a,b)=>b.sym+b.area*.3-(a.sym+a.area*.3)).slice(0,3),other=info.filter(q=>!q.photo);
+ return{srcs:[...keep,...other].map(q=>q.src),dropped:ph.length-keep.length}}
 async function photoCheck(r,srcs){if(!r||r._local||!srcs.length)return;const cat=CATS[r.category]?r.category:'top';if(!['top','outer','dress'].includes(cat))return;
- const pi0=Number.isInteger(r.photo_index)&&srcs[r.photo_index]?r.photo_index:0,cands=[];for(let i=0;i<Math.min(srcs.length,6);i++){try{const im2=await loadImgSrc(srcs[i]),s2=shirtInfo(im2);if(s2&&s2.top){const ar=s2.box[2]*s2.box[3],sc=ar+(s2.grad?.35:0)+(i===pi0?.15:0)+(s2.box[3]>.5&&s2.box[2]>.4?.2:0);cands.push({i,im:im2,si:s2,sc})}}catch(e){}}
+ const pi0=Number.isInteger(r.photo_index)&&srcs[r.photo_index]?r.photo_index:0,cands=[];for(let i=0;i<Math.min(srcs.length,6);i++){try{const im2=await loadImgSrc(srcs[i]),s2=shirtInfo(im2);if(s2&&s2.top){const ar=s2.box[2]*s2.box[3],st=s2.neckOff!=null?1-s2.neckOff*8:s2.sym,sc=ar+(s2.grad?.35:0)+(i===pi0?.15:0)+(s2.box[3]>.5&&s2.box[2]>.4?.2:0)+st*1.2;cands.push({i,im:im2,si:s2,sc})}}catch(e){}}
  if(!cands.length)return;cands.sort((a,b)=>b.sc-a.sc);const{i:pi,im,si}=cands[0];if(si.grad)for(const c of cands)if(!c.si.grad)c.sc-=1;
  const st=r.style=r.style||{},f=st.fabric=st.fabric||{},dd=(a,b)=>{const A=hexRGB(a),B=hexRGB(b);return Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2])};
  if(si.grad){f.pattern='gradient';f.base=si.top;f.secondary=si.bot;f.gradAt=si.gradAt;if(isHex(st.rib_color)&&dd(st.rib_color,si.top)<70)st.rib_color=null}
@@ -1177,15 +1186,16 @@ function parseChart(ch){if(!ch||!Array.isArray(ch.sizes)||!ch.sizes.length)retur
 function bestIdx(cat,spec,chart,want){const b=B(),p={cat,spec,...chart};let k=0,best=1e9;chart.sizes.forEach((r,i)=>{const v=analyze(garment(r,p),b,want||defWant(cat)).score;if(v<best){best=v;k=i}});return k}
 async function readProduct(){if(!P.shots.length&&!(P.text||'').trim()){readState={busy:false,bad:true,msg:'Add a screenshot of the product first.'};renderProduct();return}
  readState={busy:true,bad:false,msg:'Claude is looking at the photos and the size chart. This can take up to a minute.'};renderProduct();
+ let rk={srcs:P.shots.map(x=>x.src),dropped:0};try{rk=await rankShots(rk.srcs)}catch(e){}const SR=rk.srcs;
  const prompt=storePrompt(P.url,(P.name?`Product name on the page: ${P.name}
-`:'')+(P.text||''),P.shots.length);
- try{const r=await askClaude(prompt,P.shots.map(x=>x.src),{url:P.url,text:P.text,name:P.name,progress:m=>{readState.msg=m;const el=$('#rStat');if(el)el.textContent=m}});if(!r||typeof r!=='object')throw{code:'invalid_json'};
-  overruleByName(r,P.name,nameFromUrl(P.url),r.name);await photoCheck(r,P.shots.map(x=>x.src));if(CATS[r.category])P.cat=r.category;if(r.name&&!P.fromExt)P.name=String(r.name).slice(0,80);
-  P.spec=cleanSpec(r.style,P.cat,defSpec(P.cat));await applyVisuals(r,P.shots.map(x=>x.src),P.spec,P.cat);P.color=P.spec.fabric.base;
+`:'')+(P.text||''),SR.length);
+ try{const r=await askClaude(prompt,SR,{url:P.url,text:P.text,name:P.name,progress:m=>{readState.msg=m;const el=$('#rStat');if(el)el.textContent=m}});if(!r||typeof r!=='object')throw{code:'invalid_json'};
+  overruleByName(r,P.name,nameFromUrl(P.url),r.name);await photoCheck(r,SR);if(CATS[r.category])P.cat=r.category;if(r.name&&!P.fromExt)P.name=String(r.name).slice(0,80);
+  P.spec=cleanSpec(r.style,P.cat,defSpec(P.cat));await applyVisuals(r,SR,P.spec,P.cat);P.color=P.spec.fabric.base;
   const ch=r.chart||{},pc=parseChart(ch);if(pc){Object.assign(P,pc);if(hasRanges(P))P.type='body';P.sel=Math.min(Math.floor((P.sizes.length-1)/2),P.sizes.length-1)}
-  const ix=Number.isInteger(r.photo_index)&&P.shots[r.photo_index]?r.photo_index:0;if(P.shots[ix])P.thumb=await mini(P.shots[ix].src);
+  const ix=Number.isInteger(r.photo_index)&&SR[r.photo_index]?r.photo_index:0;if(SR[ix])P.thumb=await mini(SR[ix]);
   P.builtWith=BUILD;P.want=null;P.propT=null;P.exactLen=false;P.desc={summary:String(r.summary||'').slice(0,240),notes:String(r.fit_notes||'').slice(0,80)};P.on=true;
-  readState={busy:false,bad:false,msg:ch.sizes?.length?`Built it from the photos with ${P.spec.decals.length} logo${P.spec.decals.length===1?'':'s'} and read ${P.sizes.length} sizes. Check them against the site.`:'Built it from the photos, but no size chart was found. Add a screenshot of the size chart and read again.'}}
+  readState={busy:false,bad:false,msg:(rk.dropped?`Skipped ${rk.dropped} angled photo${rk.dropped===1?'':'s'} and used the straight-on ones. `:'')+(ch.sizes?.length?`Built it from the photos with ${P.spec.decals.length} logo${P.spec.decals.length===1?'':'s'} and read ${P.sizes.length} sizes. Check them against the site.`:'Built it from the photos, but no size chart was found. Add a screenshot of the size chart and read again.')}}
  catch(e){readState={busy:false,bad:true,msg:(ERRTXT[e&&e.code]||'Claude could not finish reading. Press Read again.')+(e&&e.code?` (${e.code})`:'')}}
  renderProduct();refresh(1);if(!readState.bad)setTimeout(()=>$('#report')?.scrollIntoView({behavior:'smooth',block:'start'}),200)}
 function mini(src){return new Promise(res=>{const im=new Image();im.onload=()=>res(thumb(im,240));im.onerror=()=>res(null);im.src=src})}
