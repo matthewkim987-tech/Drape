@@ -228,6 +228,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+const BUILD='Dec 24, 3:45 PM';
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1187,7 +1188,7 @@ function setSpec(spec,path,v){if(path==='rib_on'){spec.rib_color=v?'#f4f4f0':nul
  if(path==='buttons'){spec.buttons=clamp(parseInt(v)||0,0,12);return}if(path.startsWith('fabric.'))spec.fabric[path.slice(7)]=v;else spec[path]=v}
 const shadeHex=hex=>{const n=parseInt(hex.slice(1),16),l=(.3*(n>>16&255)+.59*(n>>8&255)+.11*(n&255))/255;return l>.55?'#161616':'#f4f4f4'};
 function renderProduct(){const f=CATS[P.cat].f,okUrl=/^https:\/\//i.test(P.url||'');
- $('#prodForm').innerHTML=`<div id="layersBox">${layersHTML()}</div><h3><span class="stepn">1</span>Product link</h3>
+ $('#prodForm').innerHTML=`<p class="note" style="text-align:right;margin:0 0 6px;font-size:12px">Drape version: ${BUILD}</p><div id="layersBox">${layersHTML()}</div><h3><span class="stepn">1</span>Product link</h3>
  <div class="read"><input class="txt" id="pUrl" type="url" inputmode="url" placeholder="Paste the product page link" value="${esc(P.url)}" style="flex:1;min-width:220px">${okUrl?`<a class="btn" href="${esc(P.url)}" target="_blank" rel="noopener">Open page ↗</a>`:''}</div>
  <h3><span class="stepn">2</span>Photos and size chart <small>screenshots from the product page</small></h3>
  <div class="drop" id="drop"><div class="read"><label class="btn">Add screenshots<input type="file" id="shotIn" accept="image/png,image/jpeg,image/webp" multiple></label><span class="note">or drop them here, or paste with Ctrl/⌘+V. Add the front photo, a close-up if there is one, and the size chart.</span></div>
