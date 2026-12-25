@@ -228,7 +228,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const BUILD='Dec 24, 8:45 PM';
+const BUILD='Dec 24, 9:30 PM';
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -319,9 +319,9 @@ const LINES={cropped:'Cropped, above the waist',waist:'At the natural waist','ab
 function lineY(w,L){const h=L.h;return{cropped:.575*h,waist:.555*h,'above-hip':.515*h,hip:.49*h,'below-hip':.465*h,'mid-thigh':.4*h,knee:.28*h}[w]}
 const prefFor=c=>(S.lenPref||{})[c==='outer'?'outer':c==='top'?'top':'none']||null;
 const lenForLine=(w,b)=>{const L=lm(b);return lenTo(lineY(w,L),L)};
-function fillG(g,b){const c=g.cat,h=b.h,sp=g.spec||defSpec(c,g.color),L=lm(b),fa={slim:4,regular:10,relaxed:16,oversized:26}[sp.fit]??10,fb={slim:3,regular:7,relaxed:12,oversized:18}[sp.fit]??7;g.spec=sp;
+function fillG(g,b){const c=g.cat,h=b.h,sp=g.spec||defSpec(c,g.color),L=lm(b),fa={slim:2,regular:10,relaxed:17,oversized:28}[sp.fit]??10,fb={slim:3,regular:7,relaxed:12,oversized:18}[sp.fit]??7;g.spec=sp;
  const topLen=()=>lenTo(hemOfWord(sp.length,L),L)+(g.lenGrade||0);
- if(c==='top'){g.chest??=b.chest+fa;g.waist??=g.chest-(b.chest-b.waist)*(sp.fit==='slim'?.8:.5);g.hips??=Math.max(g.waist,b.hips+fa*.6);g.length??=topLen()}
+ if(c==='top'){g.chest??=b.chest+fa;g.waist??=g.chest-(b.chest-b.waist)*({slim:.9,regular:.5,relaxed:.25,oversized:0}[sp.fit]??.5);g.hips??=Math.max(g.waist,b.hips+fa*.6,sp.fit==='oversized'?g.chest*.99:0);g.length??=topLen()+(sp.fit==='oversized'?4:sp.fit==='relaxed'?2:0)}
  if(c==='outer'){g.chest??=b.chest+fa+8;g.waist??=g.chest-3;g.hips??=Math.max(g.chest,b.hips+fa);g.length??=topLen()}
  if(c==='dress'){g.chest??=b.chest+fa-4;g.waist??=b.waist+fa-4;g.hips??=b.hips+fa;g.length??=topLen()}
  if(c==='bottom'||c==='shorts'||c==='skirt'){g.waist??=b.waist+3;g.hips??=b.hips+fb;g.inseam??=(c==='shorts'?.1*h:b.inseam);g.length??=(L.waist-.012*L.h-hemOfWord(sp.length,L))*100}
@@ -668,8 +668,8 @@ function build(){if(!R3.root)return;const root=R3.root;
  const surfOf=(aFn,fold,fq=8)=>(t,y,off=.0015)=>{const a=aFn(y)*foldF(t,y,fold?fold(y):0,fq)+off;return V3(Math.sin(t)*a*WXF(y),y,Math.cos(t)*a*.75)};
  const ribF=sp=>({...sp.fabric,texture:'ribbed',photo:null,pattern:sp.rib_color?'solid':(sp.fabric.pattern==='heather'?'heather':'solid'),base:sp.rib_color||sp.fabric.base});
  const knitLike=f=>['jersey','ribbed','cable','waffle'].includes(f.texture)||['knit','heather'].includes(f.pattern);
- function sleeves(sp,cat,eK){const end={none:0,cap:.05,short:.12,elbow:.19,three:.25,long:.35}[sp.sleeve]*h;if(!end)return;const d0=-.012*h,f={fitted:1.12,regular:cat==='outer'?1.42:1.26,wide:1.6,puff:1.3}[sp.sleeve_fit]||1.26;
-  const rF=d=>{let r=Math.max(gi(AU,Math.max(0,d),AL)*1.06+.002,gi(AB,Math.max(0,d),AL)*f,upR*.95*(d<.05*h?1.15:0));if(sp.sleeve_fit==='puff')r*=1+.45*Math.sin(Math.PI*clamp((d-d0)/(end-d0),0,1))*(end<.2*h?1:.4);if(sp.sleeve_fit==='wide')r*=1+.35*clamp(d/end,0,1);return r};
+ function sleeves(sp,cat,eK){const fitS=sp.fit||'regular',endB={none:0,cap:.05,short:.12,elbow:.19,three:.25,long:.35}[sp.sleeve]*h;if(!endB)return;const end=endB+(endB<=.13*h?({slim:-.008,relaxed:.014,oversized:.032}[fitS]||0)*h:0),d0=-.012*h,f=({fitted:1.12,regular:cat==='outer'?1.42:1.26,wide:1.6,puff:1.3}[sp.sleeve_fit]||1.26)*({slim:.84,relaxed:1.12,oversized:1.32}[fitS]||1);
+  const rF=d=>{let r=Math.max(gi(AU,Math.max(0,d),AL)*1.06+.002,gi(AB,Math.max(0,d),AL)*f,upR*.95*(d<.05*h?1.15:0));if(sp.sleeve_fit==='puff')r*=1+.45*Math.sin(Math.PI*clamp((d-d0)/(end-d0),0,1))*(end<.2*h?1:.4);if(sp.sleeve_fit==='wide')r*=1+.35*clamp(d/end,0,1);if(fitS==='oversized'||fitS==='relaxed')r*=1+(fitS==='oversized'?.14:.06)*clamp(d/end,0,1);return r};
   const pts=[],nS=Math.max(40,Math.round(end/h*360));for(let i=0;i<=nS;i++){const d=lerp(end,d0,i/nS);pts.push([rF(d),-d])}const r0=rF(d0);for(let k=1;k<=6;k++){const a=k/6*Math.PI/2;pts.push([r0*Math.max(.35,Math.cos(a)),-d0+Math.sin(a)*.016*h])}
   const upd=[];for(let i=0;i<=N;i++){const d=i/N*AL;if(d<=end)upd.push([i,rF(d)])}upd.forEach(([i,a])=>{if(a>AU[i])AU[i]=a});
   const fa=y=>(sp.sleeve_fit==='fitted'?.006:.016)*clamp(-y/end,0,1)+(end>.3*h?.012*Math.exp(-(((-y-.19*h)/(.025*h))**2)):0);
@@ -678,7 +678,7 @@ function build(){if(!R3.root)return;const root=R3.root;
    const c0=end-cuffH-.075*h,c1=end-cuffH-.004*h;if(d>c0&&d<c1){const u=(d-c0)/(c1-c0);v+=.018*stk*u*u*creaseW(d/(.0115*h)*2*Math.PI+1.1*Math.sin(2*t+d*40))}return v}:null;
   for(const a of arms){const s=a.userData.s,cr=crS(s);a.add(glathe(pts,{mat:heat?hmat(ZC[eK]):fabMat(sp.fabric),tile:tileM(sp.fabric),zs:1,seg:64,fold:fa,foldN:7,crease:cr,gradY:[(.848*h)-(L.shoulder-.025*h),(.43*h)-(L.shoulder-.025*h)]}));if(heat)continue;
    const P=(t,d,off=.0012)=>{const r=rF(d)*foldF(t,-d,fa(-d),7)*(cr?1+cr(t,-d):1)+off;return V3(Math.sin(t)*r,-d,Math.cos(t)*r)},ring=(d,off)=>path(t=>P(t,d,off),0,Math.PI*2,48);
-   seam(ring(.03*h,.0012),darkHex(sp.fabric.base,.86),a,.0007);
+   seam(ring((fitS==='oversized'?.065:fitS==='relaxed'?.045:.03)*h,.0012),darkHex(sp.fabric.base,.86),a,.0007);
    {const st=sw(sp);if(st&&st.where==='sleeves'){const n=st.count,m=hmat(st.color,.7);for(let k=0;k<n;k++){const off=(k-(n-1)/2)*.014;const me=patch((u,v)=>{const dd=lerp(.012*h,end-cuffH-.004,v),r=rF(dd);return P(s*Math.PI/2+(off+(u-.5)*.008)/r,dd,.0018)},2,30,m);me.userData.nr=1;a.add(me)}}}
    for(const dl of decalsAt(sp,[s>0?'sleeve-left':'sleeve-right'])){const wd=dl.w/100,hd=wd*(dl.ar||.5),dc=Math.min(.07*h,end*.5);const me=decal(dl,(u,v)=>{const dd=dc+(.5-v)*hd,r=rF(dd);return P(s*Math.PI/2+(u-.5)*wd/r,dd,.0022)});if(me)a.add(me)}seam(path(d=>P(-s*Math.PI/2,d,.0008),.01*h,end-cuffH-.002,20),darkHex(sp.fabric.base),a);
    if(sp.cuff!=='none'){const rr=d=>rF(d)*(sp.cuff==='ribbed'?.94:1.04),cf=sp.cuff==='ribbed'?ribF(sp):sp.fabric,cp=[];for(let i=0;i<=6;i++){const d=lerp(end,end-cuffH,i/6);cp.push([rr(d)+.0015,-d])}
@@ -699,7 +699,7 @@ function topPiece(g0,layer){const W0=WXF;try{topPiece0(g0,layer)}finally{WXF=W0}
   const TUh=TU.slice(),hw=Math.max(2,Math.round(.06*N));for(let i=0;i<=N;i++){if(i/N*h>=L.chest)continue;let m=TU[i];for(let j=Math.max(0,i-hw);j<=Math.min(N,i+hw);j++){if(j/N*h>=L.chest)continue;const v=TU[j]*(1-Math.abs(i-j)/hw*.05);if(v>m)m=v}TUh[i]=m}
   const BA=[];for(let i=0;i<=N;i++)BA[i]=Math.max(TUh[i]*pad+.002,legCover(i/N*h));{const hi=Math.min(N,Math.round(L.hip/h*N)),dd=.12*h/N;for(let i=hi-1;i>=0;i--)BA[i]=Math.max(BA[i],BA[i+1]-dd)}
   const base=y=>gi(BA,y,h),ca=Math.max(cm(g.chest)/K,gi(TU,L.chest,h)*pad+.002);
-  const loose=clamp((g.chest-b.chest)/400,.004,.035),fq=sp.skirt==='pleated'&&g.cat==='dress'?18:8;
+  const ease=g.chest-b.chest,fitK={slim:.6,regular:1,relaxed:1.35,oversized:1.8}[sp.fit]??1,loose=clamp(ease/380*fitK,.003,.075),fq=sp.skirt==='pleated'&&g.cat==='dress'?18:ease>22||sp.fit==='oversized'?6:sp.fit==='slim'?10:8;
   const fold=y=>y>L.chest?0:(g.cat==='dress'&&y<L.hip?(sp.skirt==='pleated'?.05:.03):loose)*clamp((L.chest-y)/(L.chest-hem),0,1);
   const yHang=L.shoulder+.004*h,aHang=base(yHang)+.002,aFn0=y=>{if(y>=L.chest){const u=Math.min(1,(y-L.chest)/(yHang-L.chest));return Math.max(base(y)+.001,y>=yHang?base(y)+.002:lerp(ca,aHang,Math.pow(u,1.35)))}let a=Math.max(base(y),cm(Cg(y))/K);if(sp.hem==='ribbed'&&y<hem+.035*h)a=Math.max(base(y),a*.96);return a};
   // where the shirt rests on the layer beneath, its folds billow outward instead of sinking in (eased smoothly in height)
@@ -784,7 +784,7 @@ function topPiece(g0,layer){const W0=WXF;try{topPiece0(g0,layer)}finally{WXF=W0}
   const Cg=y=>y>=L.hip?lerp(g.hips,g.waist,(y-L.hip)/(top-L.hip)):lerp(g.hips*.96,g.hips,clamp((y-LC)/(L.hip-LC),0,1));
   const hem=Math.max(.028*h,LC-cm(g.inseam)),bTh=b.thigh;
   // leg template: thigh, knee and hem as multiples of a thigh circumference (cm); chart values win
-  const T={skinny:[1.04,.9,.62],slim:[1.1,.84,.66],straight:[1.14,.9,.82],tapered:[1.14,.82,.6],relaxed:[1.2,1.0,.92],bootcut:[1.12,.84,.9],wide:[1.3,1.25,1.3],baggy:[1.42,1.35,1.3],balloon:[1.42,1.5,.78],flare:[1.12,.8,1.25]}[legS]||[1.14,.9,.82];
+  const T={skinny:[1.03,.86,.58],slim:[1.06,.8,.6],straight:[1.15,.96,.92],tapered:[1.14,.82,.6],relaxed:[1.24,1.06,1.0],bootcut:[1.12,.84,.95],wide:[1.32,1.34,1.48],baggy:[1.55,1.5,1.4],balloon:[1.42,1.5,.78],flare:[1.12,.8,1.25]}[legS]||[1.14,.9,.82];
   const thC=g.thigh||Math.max(bTh*T[0],g.hips*.6*(T[0]/1.14)),knC=g.knee||thC*T[1]/T[0],opC=g.opening||(g.cat==='shorts'?thC*.96:thC*T[2]/T[0]);
   const thG=cm(thC)/(2*Math.PI),knG=cm(knC)/(2*Math.PI),opG=cm(opC)/(2*Math.PI),kY=Math.max(hem+.02*h,.285*h-drop*.3);
   const aF0=y=>Math.max(gi(TU,y,h)*1.012+.002,cm(Cg(y))/K),aF=y=>y<L.hip?Math.max(aF0(y),(legX+thG*1.02)*(1-.25*clamp((y-LC)/(L.hip-LC),0,1))):aF0(y);
@@ -800,16 +800,16 @@ function topPiece(g0,layer){const W0=WXF;try{topPiece0(g0,layer)}finally{WXF=W0}
   const legTop=LC+.06*h+drop,pts=[],cols=[];for(let i=0;i<=230;i++){const y=lerp(hem,legTop,i/230);const r=rF(y);pts.push([r,y]);if(heat)cols.push(col(cls((r-gi(LB,y,h))*2*Math.PI*100,TH.bh)))}
   const upd=[];for(let i=0;i<=N;i++){const y=i/N*h;if(y>=hem&&y<=legTop)upd.push([i,rF(y)])}upd.forEach(([i,a])=>{if(a>LU[i])LU[i]=a});
   const vol=y=>clamp((rF(y)-gi(LB,y,h))/Math.max(.02,rF(y)),0,.8);
-  const stack=g.cat!=='shorts'?clamp((g.inseam-b.inseam+(legS==='baggy'?4:0))/8,0,1):0;
+  const stack=g.cat!=='shorts'?clamp((g.inseam-b.inseam+(legS==='baggy'?9:legS==='wide'?3:0))/8,0,1):0;
   const lfold=y=>legS==='skinny'?.008*clamp(1-(y-hem)/(.25*h),0,1):.012+.085*vol(y)*(.55+.45*clamp(1-(y-hem)/(.4*h),0,1))+.012*Math.exp(-(((y-kY)/(.03*h))**2));
-  const rip=y=>stack*(legS==='baggy'||legS==='wide'?.045:.025)*clamp(1-(y-hem)/(.07*h),0,1);
+  const rip=y=>stack*(legS==='baggy'?.07:legS==='wide'?.04:.025)*clamp(1-(y-hem)/(.09*h),0,1);
   const fq=legS==='baggy'||legS==='wide'||legS==='balloon'?5:6,isDen=f.pattern==='denim';
   const fade=isDen?(x,y,z)=>{const t=Math.atan2(x,z),front=Math.max(0,Math.cos(t)),th=Math.exp(-(((y-(LC-.08*h))/(.07*h))**2)),kn=Math.exp(-(((y-kY)/(.035*h))**2));return .9+.22*front*(th*.9+kn*.6)-.06*Math.max(0,-Math.cos(t))}:null;
   const room=y=>Math.max(0,rF(y)*(1-1.1*lfold(y))-gi(LB,y,h)*1.02-.004),bow=y=>{if(legS!=='balloon'&&legS!=='baggy')return 0;const u=clamp((y-hem)/(LC-hem),0,1);return Math.min(room(y),(legS==='balloon'?.022:.008)*h*Math.pow(Math.sin(Math.PI*Math.min(1,u*1.15)),1.3))},zb=y=>{if(legS!=='balloon')return 0;const u=clamp((y-hem)/(LC-hem),0,1);return Math.min(room(y),.011*h*Math.sin(Math.PI*u))};
-  const bend=legS==='balloon'||legS==='baggy'?s=>(x,y,z)=>[x+s*bow(y),y,z+zb(y)]:null;
+  const spr=y=>Math.min(.024*h,Math.max(0,rF(y)-legX*.9))*clamp((LC-.03*h-y)/(.16*h),0,1);const bend=s=>(x,y,z)=>[x+s*(bow(y)+spr(y)),y,z+zb(y)];
   const kA=legS==='skinny'?.014:g.cat==='shorts'?0:.016+.03*vol(kY),crK=kA?(t,y)=>{const eY=Math.exp(-(((y-kY)/(.03*h))**2));if(eY<.02)return 0;const tb=wrapA(t-Math.PI),eT=Math.exp(-((tb/1.05)**2));return kA*eY*eT*creaseW(((y-kY)/(.0125*h)+.55*Math.cos(tb*1.6))*2*Math.PI)}:null;
   for(const s of[-1,1]){const me=glathe(pts,{mat:heat?heatMat():fabMat(f),tile:tileM(f),cols:heat?cols:null,zs:1,seg:96,fold:lfold,foldN:fq,ripple:rip,fade,warp:bend?bend(s):null,crease:crK,floorAll:y=>y<LC?(gi(LB,y,h)*1.02+.002)/Math.max(.004,rF(y)-Math.max(bow(y),zb(y))):0});me.position.x=s*legX;root.add(me)}
-  if(heat)return;const S2=surfOf(aF,null),LP=(s,t,y,off=.0012)=>{const r=rF(y)*foldF(t,y,lfold(y),fq)*(1+rip(y)*Math.sin(y/.011*6.283))*(crK?1+crK(t,y):1)+off,u=clamp((y-hem)/(LC-hem),0,1);return V3(s*legX+s*bow(y)+Math.sin(t)*r,y,Math.cos(t)*r+zb(y))};
+  if(heat)return;const S2=surfOf(aF,null),LP=(s,t,y,off=.0012)=>{const r=rF(y)*foldF(t,y,lfold(y),fq)*(1+rip(y)*Math.sin(y/.011*6.283))*(crK?1+crK(t,y):1)+off,u=clamp((y-hem)/(LC-hem),0,1);return V3(s*legX+s*(bow(y)+spr(y))+Math.sin(t)*r,y,Math.cos(t)*r+zb(y))};
   // waistband, loops, button
   const wbT=top-.032*h,wb=[];for(let i=0;i<=6;i++){const y=lerp(wbT,top,i/6);wb.push([aF(y)*1.014+.0015,y])}root.add(glathe(wb,{mat:fabMat(f),tile:tileM(f),seg:128}));
   const WB=(t,y,off)=>{const a=aF(y)*1.014+.0015+off;return V3(Math.sin(t)*a,y,Math.cos(t)*a*.75)};
@@ -837,7 +837,7 @@ function topPiece(g0,layer){const W0=WXF;try{topPiece0(g0,layer)}finally{WXF=W0}
    {const W=aF(L.hip);for(const dl of(sp.decals||[]).filter(d=>d.proj)){const p=dl.proj,bk=dl.face==='back',vc=(p[2]+p[3])/2,vh=Math.min((p[1]-p[0])*2*W*(dl.ar||.5)/(top-hem)/2,.45);
     const me=decal(dl,(uu,vv)=>{const U=lerp(p[0],p[1],uu),Vv=lerp(vc+vh,vc-vh,vv),y=top-Vv*(top-hem),xx=(2*U-1)*W*(bk?-1:1);
      if(y>=LC){const a=aF(y)*WXF(y),sn=clamp(xx/a,-.97,.97);return S2(bk?Math.PI-Math.asin(sn):Math.asin(sn),y,.0042)}
-     const sd=xx>=0?1:-1,r=rF(y),lx=xx-sd*(legX+bow(y)),sn=clamp(lx/r,-.97,.97);return LP(sd,bk?Math.PI-Math.asin(sn):Math.asin(sn),y,.0026)});if(me)root.add(me)}}
+     const sd=xx>=0?1:-1,r=rF(y),lx=xx-sd*(legX+bow(y)+spr(y)),sn=clamp(lx/r,-.97,.97);return LP(sd,bk?Math.PI-Math.asin(sn):Math.asin(sn),y,.0026)});if(me)root.add(me)}}
    for(const dl of decalsAt(sp,Object.keys(PB)).filter(d=>!d.proj)){const[tc,yc]=PB[dl.pos],wd=dl.w/100,hd=wd*(dl.ar||.5),wbk=dl.pos==='waistband-back';const me=decal(dl,(u,v)=>{const y=yc+(v-.5)*hd,a=wbk?aF(y)*1.014+.0015:aF(y);return S2(tc+(u-.5)*wd/(a*.88),y,wbk?.004:.0042)});if(me)root.add(me)}
    for(const dl of decalsAt(sp,['thigh-left','thigh-right']).filter(d=>!d.proj)){const s=dl.pos==='thigh-left'?1:-1,yc=LC-.06*h,wd=dl.w/100,hd=wd*(dl.ar||.5);const me=decal(dl,(u,v)=>{const y=yc+(v-.5)*hd;return LP(s,s*.35+(u-.5)*wd/rF(y),y,.0024)});if(me)root.add(me)}}
   // leg seams and hems
