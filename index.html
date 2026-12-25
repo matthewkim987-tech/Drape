@@ -228,7 +228,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const BUILD='Dec 25, 12:50 AM';
+const BUILD='Dec 25, 1:10 AM';
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -302,9 +302,9 @@ let S={units:'imp',h:178,w:75,chest:null,waist:null,hips:null,inseam:null,should
 let P=mkPreset(0);
 let C=SAMPLE,W={top:null,bottom:SAMPLE[0].id,outer:null,shoes:SAMPLE[5].id,dress:null};
 const V={el:8,angle:20,spin:false,heat:false,tape:false,zoom:'full',tab:'body'};
-try{const d=JSON.parse(localStorage.getItem('drape2')||'null');if(d){Object.assign(S,d.S);if(d.P)P={...d.P,shots:[]};C=d.C||C;W=d.W||W}}catch(e){}
+try{const d=JSON.parse(localStorage.getItem('drape2')||'null');if(d){Object.assign(S,d.S);if(d.P){let sh=[];try{const q=JSON.parse(localStorage.getItem('drape2shots')||'null');if(q&&q.key===(d.P.url||d.P.name||'')&&Array.isArray(q.shots))sh=q.shots}catch(e){}P={...d.P,shots:sh}}C=d.C||C;W=d.W||W}}catch(e){}
 C.forEach(c=>{c.spec=cleanSpec({},c.cat,c.spec||cleanSpec({fabric:{base:c.color}},c.cat))});P.spec=cleanSpec({},P.cat,P.spec||defSpec(P.cat));
-function save(){const o={S,P:{...P,shots:[]},C,W};try{localStorage.setItem('drape2',JSON.stringify(o))}catch(e){try{localStorage.setItem('drape2',JSON.stringify({...o,C:C.map(c=>({...c,img:null}))}))}catch(e2){}}}
+function save(){const o={S,P:{...P,shots:[]},C,W};try{const k=P.url||P.name||'',q=JSON.stringify({key:k,shots:P.shots||[]});if(q.length<4.5e6)localStorage.setItem('drape2shots',q);else localStorage.removeItem('drape2shots')}catch(e){}try{localStorage.setItem('drape2',JSON.stringify(o))}catch(e){try{localStorage.setItem('drape2',JSON.stringify({...o,C:C.map(c=>({...c,img:null}))}))}catch(e2){}}}
 
 /* ---------- body maths ---------- */
 function B(){const h=S.h,bmi=S.w/((h/100)**2),d=bmi-22,bf=clamp(1+d*.02,.8,1.5),fe=S.frame==='f';
@@ -1262,7 +1262,7 @@ function setSpec(spec,path,v){if(path==='rib_on'){spec.rib_color=v?'#f4f4f0':nul
  if(path==='buttons'){spec.buttons=clamp(parseInt(v)||0,0,12);return}if(path.startsWith('fabric.'))spec.fabric[path.slice(7)]=v;else spec[path]=v}
 const shadeHex=hex=>{const n=parseInt(hex.slice(1),16),l=(.3*(n>>16&255)+.59*(n>>8&255)+.11*(n&255))/255;return l>.55?'#161616':'#f4f4f4'};
 function renderProduct(){const f=CATS[P.cat].f,okUrl=/^https:\/\//i.test(P.url||'');
- $('#prodForm').innerHTML=`<p class="note" style="text-align:right;margin:0 0 6px;font-size:12px">Drape version: ${BUILD}</p>${P.on&&P.builtWith!==BUILD?`<p class="note" style="margin:0 0 10px;padding:10px 12px;border:1px solid #e0b100;border-radius:10px">This product was read by an older version of Drape. Press <b>Read</b> again to rebuild it with the latest fixes.</p>`:''}<div id="layersBox">${layersHTML()}</div><h3><span class="stepn">1</span>Product link</h3>
+ $('#prodForm').innerHTML=`<p class="note" style="text-align:right;margin:0 0 6px;font-size:12px">Drape version: ${BUILD}</p>${P.on&&P.builtWith!==BUILD?`<p class="note" style="margin:0 0 10px;padding:10px 12px;border:1px solid #e0b100;border-radius:10px">This product was built by an older version of Drape. ${P.shots&&P.shots.length?'It is being rebuilt with the latest fixes.':'Its photos were not kept, so add the photos again (or send it from the extension again) and press <b>Build it</b>.'}</p>`:''}<div id="layersBox">${layersHTML()}</div><h3><span class="stepn">1</span>Product link</h3>
  <div class="read"><input class="txt" id="pUrl" type="url" inputmode="url" placeholder="Paste the product page link" value="${esc(P.url)}" style="flex:1;min-width:220px">${okUrl?`<a class="btn" href="${esc(P.url)}" target="_blank" rel="noopener">Open page ↗</a>`:''}</div>
  <h3><span class="stepn">2</span>Photos and size chart <small>screenshots from the product page</small></h3>
  <div class="drop" id="drop"><div class="read"><label class="btn">Add screenshots<input type="file" id="shotIn" accept="image/png,image/jpeg,image/webp" multiple></label><span class="note">or drop them here, or paste with Ctrl/⌘+V. Add the front photo, a close-up if there is one, and the size chart.</span></div>
@@ -1481,6 +1481,8 @@ function importFromExt(p){const ok=v=>typeof v==='string'&&/^data:image\/(jpeg|p
  $('[data-t=product]')?.click();window.scrollTo({top:0,behavior:'smooth'});readState={busy:false,bad:false,msg:`Got ${P.shots.length} picture${P.shots.length===1?'':'s'} from ${String(p.store||'the store').slice(0,60)}. Building it…`};renderProduct();refresh(1);
  if(P.shots.length||P.text)setTimeout(()=>readProduct(),300)}
 if(init3d())build();
+// a product built by an older version is rebuilt with its saved photos
+if(P.on&&P.builtWith!==BUILD&&P.shots&&P.shots.length&&!/#import=/.test(location.hash))setTimeout(()=>{readState={busy:true,bad:false,msg:'Rebuilding this product with the latest version of Drape…'};renderProduct();readProduct()},800);
 // logos built before the cleaner existed get cleaned once (the original cut is kept for undo)
 (async()=>{let ch=0;for(const sp of[P.spec,...C.map(c=>c.spec)])for(const d of(sp&&sp.decals)||[])if(!d.clean&&!d.raw&&!d.tried){try{if(await recleanDecal(d,sp.fabric.base))ch++;else d.tried=1}catch(e){d.tried=1}}if(ch){renderProduct();refresh(1)}})();
 }
