@@ -228,7 +228,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const BUILD='Dec 25, 1:10 AM';
+const BUILD='Dec 25, 1:40 AM';
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1087,15 +1087,15 @@ function shirtInfo(im,opts={}){const n=160,c=document.createElement('canvas');c.
  let neck=null;{const fr0=i=>{for(let j=y0;j<=y1;j++)if(lab[j*n+i]===best)return j;return y1},cx=Math.round(x0+(x1-x0)/2),w=x1-x0,c=Math.min(...[-1,0,1].map(o=>fr0(cx+o))),sd=(fr0(Math.round(cx-w*.2))+fr0(Math.round(cx+w*.2)))/2,mid2=(fr0(Math.round(cx-w*.08))+fr0(Math.round(cx+w*.08)))/2,depth=(c-sd)/(y1-y0),shape=(mid2-sd)/Math.max(1,c-sd);neck=depth>.13&&shape<.62?'v':depth<.11?'crew':null}
  let neckOff=null;{const rowsN=[];for(let j=y0;j<=y0+Math.round((y1-y0)*.16);j++){let L=-1,Rr=-1;const cx=Math.round((x0+x1)/2);for(let i=cx;i>=x0;i--)if(lab[j*n+i]===best){L=i;break}for(let i=cx;i<=x1;i++)if(lab[j*n+i]===best){Rr=i;break}if(L>=0&&Rr>=0&&Rr-L>2){let gl=L,gr=Rr;while(gl>x0&&lab[j*n+gl]===best)gl--;while(gr<x1&&lab[j*n+gr]===best)gr++;rowsN.push({mid:(L+Rr)/2,sh:(gl+gr)/2})}}
   if(rowsN.length>2){const m=rowsN.reduce((a,q)=>a+q.mid,0)/rowsN.length,sh=rowsN.reduce((a,q)=>a+q.sh,0)/rowsN.length;neckOff=Math.abs(m-sh)/Math.max(1,x1-x0)}}
- let print=false,busy=0,chroma=0;if(top){let bz=0,tt=0,ch=0;const qb=new Map();for(let j=Math.round(y0+(y1-y0)*.15);j<=Math.round(y0+(y1-y0)*.6);j++)for(let i=Math.round(x0+(x1-x0)*.3);i<=Math.round(x0+(x1-x0)*.7);i++){const k=j*n+i;if(lab[k]!==best)continue;const p=px(k);tt++;if(dd(p,top)>70){bz++;if(Math.max(...p)-Math.min(...p)>60)ch++}const q=(p[0]>>6)<<4|(p[1]>>6)<<2|p[2]>>6;qb.set(q,(qb.get(q)||0)+1)}
-  busy=tt?bz/tt:0;chroma=bz?ch/bz:0;const vs=[...qb.values()].sort((a,b)=>b-a),nCol=vs.filter(v=>v>tt*.03).length,top2=tt?((vs[0]||0)+(vs[1]||0))/tt:1;print=busy>.3&&nCol>=4&&top2<.75&&chroma>.3;
-  if(!print&&opts.low&&busy>.12&&nCol>=2&&top2<.93&&chroma>.3)print=true}
+ let print=false,busy=0,chroma=0,lightF=0;if(top){let bz=0,tt=0,ch=0,lt=0;const qb=new Map();for(let j=Math.round(y0+(y1-y0)*.15);j<=Math.round(y0+(y1-y0)*.6);j++)for(let i=Math.round(x0+(x1-x0)*.3);i<=Math.round(x0+(x1-x0)*.7);i++){const k=j*n+i;if(lab[k]!==best)continue;const p=px(k);tt++;if(dd(p,top)>70){bz++;const mx=Math.max(...p),mn=Math.min(...p);if(mx-mn>60)ch++;if(mn>140&&mx-mn<60)lt++}const q=(p[0]>>6)<<4|(p[1]>>6)<<2|p[2]>>6;qb.set(q,(qb.get(q)||0)+1)}
+  busy=tt?bz/tt:0;chroma=bz?ch/bz:0;lightF=bz?lt/bz:0;const vs=[...qb.values()].sort((a,b)=>b-a),nCol=vs.filter(v=>v>tt*.03).length,top2=tt?((vs[0]||0)+(vs[1]||0))/tt:1;print=busy>.3&&nCol>=4&&top2<.75&&chroma>.3&&lightF<.5;
+  if(!print&&opts.low&&busy>.12&&nCol>=2&&top2<.93&&chroma>.3&&lightF<.5)print=true}
  let rib=null;{const cx=Math.round((x0+x1)/2),hw=Math.round((x1-x0)*.22),cols=[];for(let j=y0;j<=y0+Math.round((y1-y0)*.14);j++)for(let i=cx-hw;i<=cx+hw;i++){const k=j*n+i;if(lab[k]!==best)continue;let nearHole=false;for(const[di,dj]of[[0,-2],[0,-3],[-2,0],[2,0],[-3,0],[3,0]]){const q=(j+dj)*n+i+di;if(j+dj<y0||lab[q]!==best){if(j+dj>=y0&&!isBg[q]){nearHole=true;break}if(j+dj<y0){nearHole=false}}}if(nearHole)cols.push(px(k))}
   if(cols.length>12){const med=[0,1,2].map(q=>cols.map(c=>c[q]).sort((a,b)=>a-b)[cols.length>>1]),sp=cols.filter(c=>dd(c,med)<45).length/cols.length;if(sp>.6&&(print||!top||dd(med,top)>60))rib=hx(med)}}
  let sbox=null;{let wmax=0;const sp=[];for(let j=y0;j<=y1;j++){let a=-1,b=-1;for(let i=x0;i<=x1;i++)if(lab[j*n+i]===best){if(a<0)a=i;b=i}sp.push(a<0?0:b-a+1);wmax=Math.max(wmax,a<0?0:b-a+1)}let jt=0;while(jt<sp.length&&sp[jt]<wmax*.62)jt++;if(jt>(y1-y0)*.12){const yt=y0+jt;sbox=[x0/n,yt/n,(x1-x0+1)/n,(y1-yt+1)/n]}}
  let tbox=null;{const sb=sbox||[x0/n,y0/n,(x1-x0+1)/n,(y1-y0+1)/n],ys=Math.round(sb[1]*n),yh=Math.round(sb[3]*n),cx=Math.round((x0+x1)/2);let best2=1e9,bl=0,br=0;for(let j=ys+Math.round(yh*.05);j<=ys+Math.round(yh*.16);j++){let a=-1,b=-1;for(let i=x0;i<=x1;i++)if(lab[j*n+i]===best){if(a<0)a=i;b=i}if(a>=0&&b-a<best2){best2=b-a;bl=a;br=b}}if(best2<1e9){const w=(br-bl+1)*.92,c=(bl+br)/2;tbox=[(c-w/2)/n,sb[1],w/n,sb[3]]}}
  let sym=0;{let m=0,t=0;const cx2=x0+x1;for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const a=lab[j*n+i]===best,mi=cx2-i;if(!a)continue;t++;if(mi>=0&&mi<n&&lab[j*n+mi]===best)m++}sym=t?m/t:0}
- return{box,sbox:sbox||box,tbox:tbox||sbox||box,bg,bgs:bgs.map(hx),sym,neckOff,print,busy,chroma,graphic:!print&&!grad&&busy>.2,rib,area:bestN/N,inG,top:top&&hx(top),bot:bot&&hx(bot),mid:mid&&hx(mid),grad,gradAt,neck,onPerson:skinN>N*.02}}
+ return{box,sbox:sbox||box,tbox:tbox||sbox||box,bg,bgs:bgs.map(hx),sym,neckOff,print,busy,chroma,graphic:!print&&!grad&&busy>.2,lightF,rib,area:bestN/N,inG,top:top&&hx(top),bot:bot&&hx(bot),mid:mid&&hx(mid),grad,gradAt,neck,onPerson:skinN>N*.02}}
 // a square of an all-over print that is fully on the garment and free of logos
 function printPatch(im,si){const n=160,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');x.drawImage(im,0,0,n,n);const d=x.getImageData(0,0,n,n).data,ar=im.naturalWidth/im.naturalHeight,b=si.box;let best=null;
  for(const sz of[.24,.19,.15]){
@@ -1115,7 +1115,7 @@ async function sleeveMarks(src,si,base){const im=await loadImgSrc(src),n=240,c=d
   const th=.5*Math.atan2(2*sxy,syy-sxx),ux=Math.sin(th),uy=Math.cos(th),al=P.map(p=>(p[0]-mx)*ux+(p[1]-my)*uy).sort((a,b)=>a-b),cr=P.map(p=>-(p[0]-mx)*uy+(p[1]-my)*ux).sort((a,b)=>a-b),q=(A,f)=>A[Math.floor((A.length-1)*f)];
   const a0=q(al,.02),a1=q(al,.98),c0=q(cr,.04),c1=q(cr,.96),L=a1-a0,Wd=c1-c0;if(L<sb[3]*.25||L/Math.max(1e-3,Wd)<2.5)continue;
   const H=im.naturalHeight,cw=Math.round(Math.min(700,(Wd*1.5)*H*4)),chh=Math.round(cw*(L*1.08)/(Wd*1.5)),cv=document.createElement('canvas');cv.width=Math.max(8,cw);cv.height=Math.max(8,chh);const cx2=cv.getContext('2d'),sc=cv.width/(Wd*1.5*H);
-  cx2.translate(cv.width/2,cv.height/2);cx2.rotate(th);cx2.scale(sc,sc);const ccx=mx+ux*(a0+a1)/2,ccy=my+uy*(a0+a1)/2;cx2.drawImage(im,-ccx*H,-ccy*H);
+  cx2.translate(cv.width/2,cv.height/2);cx2.rotate(th);cx2.scale(sc,sc);const ccx=mx+ux*(a0+a1)/2,ccy=my+uy*(a0+a1)/2;cx2.drawImage(im,-ccx*H,-ccy*H);cx2.setTransform(1,0,0,1,0,0);{const idt=cx2.getImageData(0,0,cv.width,cv.height),dd2=idt.data,bh=hexRGB(base),ct=Math.cos(th),st2=Math.sin(th);for(let yy=0;yy<cv.height;yy++)for(let xx=0;xx<cv.width;xx++){const X=(xx-cv.width/2)/sc,Y=(yy-cv.height/2)/sc,ix=ct*X+st2*Y+ccx*H,iy=-st2*X+ct*Y+ccy*H,fx=ix/im.naturalWidth,fy=iy/im.naturalHeight;if(fx<0||fy<0||fx>1||fy>1||!si.inG(fx,fy)){const k=(yy*cv.width+xx)*4;dd2[k]=bh[0];dd2[k+1]=bh[1];dd2[k+2]=bh[2]}}cx2.putImageData(idt,0,0)}
   const cl=cleanLogo(cv,{light:true,base});if(!cl)continue;const lenCm=clamp(L/(sb[3]*.92)*62,12,64);out.push({pos:side<0?'sleeve-right':'sleeve-left',img:cl.canvas.toDataURL('image/png'),ar:cl.canvas.height/cl.canvas.width,w:clamp(lenCm*cl.canvas.width/cl.canvas.height,2,14)})}
  return out}
 function garmentColors(im){const n=96,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');x.drawImage(im,0,0,n,n);const d=x.getImageData(0,0,n,n).data,px=(i,j)=>{const k=(j*n+i)*4;return[d[k],d[k+1],d[k+2]]};
