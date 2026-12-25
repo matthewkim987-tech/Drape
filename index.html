@@ -228,7 +228,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const BUILD='Dec 24, 11:00 PM';
+const BUILD='Dec 24, 11:40 PM';
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -720,7 +720,7 @@ function topPiece(g0,layer){const W0=WXF;try{topPiece0(g0,layer)}finally{WXF=W0}
   const warp=(x,y,z)=>{let t=Math.atan2(x,z),r=Math.hypot(x,z),ny=y+lift(t)*clamp(1-(y-hem)/(.12*h),0,1);const lim=nb(t);if(ny>lim)ny=lim;if(ny!==y)r*=aFn(ny)/Math.max(1e-4,aFn(y));if(sp.closure==='open'&&Math.abs(t)<.1)t=(t<0?-1:1)*.1;return[Math.sin(t)*r,ny,Math.cos(t)*r*(1+kz(ny)*Math.sin(t)**2)]};
   {const W0=WXF,ySP=L.shoulder-.025*h,xc=shA-upR*.8,rS=upR*1.3+.003+.005*(layer-2)+clamp((g.chest-b.chest)/600,0,.02),rS0=upR*1.3+.003,yTop=ySP+.56*(rS0+(rS-rS0)*.3),xTop=xc+.83*rS,yN=.84*h,y1=ySP-.6*rS,y2=y1-.06*h;
    const xd=xc+upR*.06,yd=ySP-upR*.6,dlt=y=>{const q=(y-yd)/(upR*1.8+.006);return q*q>=1?0:xd+(upR*1.1+.007)*Math.sqrt(1-q*q)};// the shoulder muscle under the sleeve head, plus clearance
-   const hw0=y=>y>=yN?0:y>=yTop?lerp(xTop,nkA*1.42,Math.pow((y-yTop)/(yN-yTop),.85)):y>=ySP?xc+Math.sqrt(Math.max(0,rS*rS-(y-ySP)**2)):xc+rS,hw=y=>{if(y>=yN)return 0;const p=hw0(y),q=dlt(y),k=.018;return(p+q+Math.sqrt((p-q)**2+k*k))/2-k/2*.6};
+   const nX=nkA*1.42,xM=xc+rS,tA=Math.tan(.42),kR=.05*h/1.78,hw0=y=>{if(y>=yN)return 0;const lx=nX+(yN-y)/tA;return(lx+xM-Math.sqrt((lx-xM)**2+kR*kR))/2},hw=y=>{if(y>=yN)return 0;const p=hw0(y),q=dlt(y),k=.018;return(p+q+Math.sqrt((p-q)**2+k*k))/2-k/2*.6};
    // above the chest the designed shoulder line sets the width (narrower than the hanging drape would make it), never closer than the layer beneath
    WXF=y=>{if(y<y2||y>=yN)return W0(y);const aw=Math.max(1e-4,aFn(y)*W0(y)),r=hw(y)/aw,fl=(base(y)*W0(y)+.006)/aw;let m=Math.max(1,r);
     if(y>L.chest){const t=clamp((y-L.chest)/(.04*h),0,1),s3=t*t*(3-2*t);m=lerp(m,Math.max(r,fl),s3)}
