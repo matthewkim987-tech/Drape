@@ -20,7 +20,7 @@ for(const t of T){if(only&&!only.includes(t.k))continue;const pg=await b.newPage
  await pg.evaluate(([t,imgs])=>window.postMessage({type:'drape-import',payload:{id:t.k,name:t.name,url:'https://example.com/'+t.k,store:'example.com',sizes:['S','M','L','XL'],photos:imgs,charts:[],chartText:t.chart||''}},'*'),[t,t.img.map(J)]);
  let ok=false;for(let i=0;i<40&&!ok;i++){await new Promise(r=>setTimeout(r,1000));ok=await pg.evaluate(()=>!!(window.__t&&__t.P&&__t.P.on&&__t.P.builtWith))}
  await new Promise(r=>setTimeout(r,1500));
- const info=await pg.evaluate(()=>{const P=__t.P;return{cat:P.cat,pat:P.spec.fabric.pattern,surf:!!P.spec.surface,dec:(P.spec.decals||[]).map(d=>d.pos),fit:P.spec.fit,neck:P.spec.neckline,sizes:(P.sizes||[]).length}});
+ const info=await pg.evaluate(()=>{const P=__t.P;return{cat:P.cat,pat:P.spec.fabric.pattern,surf:!!P.spec.surface,dec:(P.spec.decals||[]).map(d=>d.pos+' '+(+d.w).toFixed(1)),fit:P.spec.fit,neck:P.spec.neckline,sizes:(P.sizes||[]).length}});
  await pg.evaluate(()=>window.scrollTo(0,0));await pg.click(`[data-z=${t.z}]`);await pg.evaluate(()=>{__t.V.angle=10;__t.V.el=6;__t.refresh(1)});await new Promise(r=>setTimeout(r,4500));await pg.evaluate(()=>window.scrollTo(0,0));
  await pg.screenshot({path:`/tmp/reg/${tag}/${t.k}.png`,clip:{x:90,y:60,width:520,height:t.z==='full'?900:640}});
  console.log(t.k,JSON.stringify(info),errs.length?'ERR '+errs[0]:'');await pg.close()}
