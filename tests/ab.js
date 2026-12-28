@@ -1,0 +1,10 @@
+const p=require('/tmp/t/node_modules/puppeteer-core'),fs=require('fs');const [page,key,name,kind,zone,out]=process.argv.slice(2);(async()=>{const b=await p.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+const pg=await b.newPage();pg.on('pageerror',e=>console.log('PE',e.message));await pg.setViewport({width:1400,height:1000});
+await pg.evaluateOnNewDocument(k=>{localStorage.clear();window.__kind=k},kind);
+await pg.goto('http://localhost:8099/drape/'+page+'.html');await new Promise(r=>setTimeout(r,2500));
+const imgs=[require('/tmp/xt/'+key+'.json').img];
+await pg.evaluate((imgs,name)=>window.postMessage({type:'drape-import',payload:{id:'x',name,url:'https://x.com/p',store:'x.com',sizes:['S','M','L'],photos:imgs,charts:[],chartText:''}},'*'),imgs,name);
+let ok=false;for(let i=0;i<40&&!ok;i++){await new Promise(r=>setTimeout(r,1000));ok=await pg.evaluate(()=>!!(__t.P&&__t.P.on&&__t.P.builtWith))}await new Promise(r=>setTimeout(r,1500));
+console.log(out,await pg.evaluate(()=>{const P=__t.P;return JSON.stringify({pat:P.spec.fabric.pattern,base:P.spec.fabric.base,dec:P.spec.decals.map(d=>d.pos),sc:!!P.spec.sleeveCol})}));
+await pg.evaluate(()=>window.scrollTo(0,0));await pg.click('[data-z='+zone+']');await pg.evaluate(()=>{__t.V.angle=0;__t.V.el=6;__t.refresh(1)});await new Promise(r=>setTimeout(r,4500));await pg.evaluate(()=>window.scrollTo(0,0));
+await pg.screenshot({path:'/tmp/reg/'+out+'.png',clip:{x:90,y:60,width:520,height:640}});await b.close()})();
