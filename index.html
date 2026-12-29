@@ -228,7 +228,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const BUILD='Dec 29, 3:20 PM';
+const BUILD='Dec 29, 3:50 PM';
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -528,6 +528,7 @@ function glathe(pts,o){const seg=o.seg||128,n=pts.length,zs=o.zs??.75;const g=ne
   if(shade){const dip=(a>0?(1-f1)/a:0)*.55+(o.ripple&&o.ripple(y)>0?(1-rp)/o.ripple(y)*.5:0),c=(1-clamp(dip,0,1)*.32)*(1+Math.min(0,cr)*3.6+Math.max(0,cr)*1);shade[i*3]=shade[i*3+1]=shade[i*3+2]=clamp(c*(o.quilt?.72+.3*qb:1),.45,1.08)}}}
  if(shade){if(!o.fold)shade.fill(1);if(gr&&gr.stops){const[ya,yb]=o.gradY,S=gr.stops;for(let i=0;i<ps.count;i++){const u0=clamp((ya-ps.getY(i))/(ya-yb),0,1);let q=0;while(q<S.length-1&&S[q+1][0]<=u0)q++;let cc=S[q][1];if(q<S.length-1&&S[q+1][0]-u0<.012){const e=1-(S[q+1][0]-u0)/.024;cc={r:lerp(cc.r,S[q+1][1].r,e),g:lerp(cc.g,S[q+1][1].g,e),b:lerp(cc.b,S[q+1][1].b,e)}}else if(q>0&&u0-S[q][0]<.012){const e=.5+(u0-S[q][0])/.024;const p0=S[q-1][1];cc={r:lerp(p0.r,cc.r,e),g:lerp(p0.g,cc.g,e),b:lerp(p0.b,cc.b,e)}}shade[i*3]*=cc.r;shade[i*3+1]*=cc.g;shade[i*3+2]*=cc.b}}else if(gr){const c0=C3(gr.top),c1=C3(gr.bot),[ya,yb]=o.gradY;for(let i=0;i<ps.count;i++){const u0=clamp((ya-ps.getY(i))/(ya-yb),0,1),u=clamp((u0-gr.at[0])/Math.max(.05,gr.at[1]-gr.at[0]),0,1),e=u*u*(3-2*u);shade[i*3]*=lerp(c0.r,c1.r,e);shade[i*3+1]*=lerp(c0.g,c1.g,e);shade[i*3+2]*=lerp(c0.b,c1.b,e)}}if(o.fade)for(let i=0;i<ps.count;i++){const k=o.fade(ps.getX(i),ps.getY(i),ps.getZ(i));for(let c=0;c<3;c++)shade[i*3+c]*=k}g.setAttribute('color',new THREE.BufferAttribute(shade,3));o.mat.vertexColors=true}
  if(zs===.75&&!o.noWx)for(let i=0;i<ps.count;i++)ps.setX(i,ps.getX(i)*WXF(ps.getY(i)));
+ if(o.keep&&g.index){const I=g.index.array,K=[];for(let t=0;t<I.length;t+=3){const a=I[t],b=I[t+1],c=I[t+2];if(o.keep((ps.getX(a)+ps.getX(b)+ps.getX(c))/3,(ps.getY(a)+ps.getY(b)+ps.getY(c))/3,(ps.getZ(a)+ps.getZ(b)+ps.getZ(c))/3))K.push(a,b,c)}g.setIndex(K)}
  g.computeVertexNormals();const me=halfMesh(g,o.mat);me.scale.z=zs;return me}
 // split pieces: the +x half (wearer's left) gets the second fabric
 function halfMesh(g,m){const m2=m&&m.userData&&m.userData.half;if(!m2||!g.index)return new THREE.Mesh(g,m);const ps=g.attributes.position,I=g.index.array,A=[],B=[];for(let t=0;t<I.length;t+=3){const cx=ps.getX(I[t])+ps.getX(I[t+1])+ps.getX(I[t+2]);(cx>0?B:A).push(I[t],I[t+1],I[t+2])}g.setIndex([...A,...B]);g.clearGroups();g.addGroup(0,A.length,0);g.addGroup(A.length,B.length,1);return new THREE.Mesh(g,[m,m2])}
@@ -674,7 +675,7 @@ function build(){if(!R3.root)return;const root=R3.root;
  const sw=(sp)=>sp.stripes&&sp.stripes.where!=='none'?sp.stripes:null;
  function torsoPiece(y0,y1,aFn,eFn,th,sp,o={}){const n=120,pts=[],cols=[];for(let i=0;i<=n;i++){const y=lerp(y0,y1,i/n);pts.push([aFn(y),y]);if(heat)cols.push(col(cls(eFn(y),th)))}
   const upd=[];for(let i=0;i<=N;i++){const y=i/N*h;if(y>=y0&&y<=y1)upd.push([i,aFn(y)*(1+(o.fold?o.fold(y):0))+(o.fold?.002:0)])}upd.forEach(([i,a])=>{if(a>TU[i])TU[i]=a});
-  const me=glathe(pts,{mat:heat?heatMat():fabMat(sp.fabric),tile:tileM(sp.fabric),cols:heat?cols:null,fold:o.fold,foldN:o.foldN,warp:o.warp,floor:o.floor,crease:o.crease,quilt:sp.quilt==='baffle'&&!heat?{P:.085*h/1.78,A:.07}:null,gradY:o.gradY||[y1,y0]});root.add(me);return me}
+  const me=glathe(pts,{mat:heat?heatMat():fabMat(sp.fabric),tile:tileM(sp.fabric),cols:heat?cols:null,fold:o.fold,foldN:o.foldN,warp:o.warp,floor:o.floor,crease:o.crease,keep:o.keep,quilt:sp.quilt==='baffle'&&!heat?{P:.085*h/1.78,A:.07}:null,gradY:o.gradY||[y1,y0]});root.add(me);return me}
  const surfOf=(aFn,fold,fq=8)=>(t,y,off=.0015)=>{const a=aFn(y)*foldF(t,y,fold?fold(y):0,fq)+off;return V3(Math.sin(t)*a*WXF(y),y,Math.cos(t)*a*.75)};
  const ribF=sp=>({...sp.fabric,texture:'ribbed',photo:null,pattern:sp.rib_color?'solid':(sp.fabric.pattern==='heather'?'heather':'solid'),base:sp.rib_color||sp.fabric.base});
  const knitLike=f=>['jersey','ribbed','cable','waffle'].includes(f.texture)||['knit','heather'].includes(f.pattern);
@@ -729,11 +730,11 @@ function topPiece(g0,layer){const W0=WXF;try{topPiece0(g0,layer)}finally{WXF=W0}
    Xa=y=>{const v=clamp((neckTop-y)/(neckTop-yArm),0,1);return xS+(xF-xS)*(1-Math.sqrt(Math.max(0,1-v*v)))},ARM=new Float32Array(721);
   if(TANK)for(let k=0;k<=720;k++){const t=-Math.PI+k/720*2*Math.PI,u=Math.abs(Math.sin(t)),f=y=>u*aFn(y)*WXF(y)-Xa(y);if(f(neckTop-.001)<=0&&f(neckTop-.02*h)<=0&&f(neckTop-.05*h)<=0&&f(L.chest+.02*h)<=0&&f(yArm)<=0){ARM[k]=9;continue}let lo=yArm,hi=neckTop;if(f(yArm)>0){ARM[k]=yArm;continue}for(let it=0;it<30;it++){const m=(lo+hi)/2;if(f(m)>0)hi=m;else lo=m}ARM[k]=lo}
   const arm=t=>{let k=(t+Math.PI)/(2*Math.PI)*720;k=((k%720)+720)%720;const i=Math.floor(k),fr=k-i;return ARM[i]+(ARM[Math.min(720,i+1)]-ARM[i])*fr};
-  const nb=t=>{const at=Math.abs(t);if(TANK){const tp=neckTop-.014*h;if(at<.55)return tp-((NL==='v'?.1:.085)*h-.014*h)*(NL==='v'?1-at/.55:Math.pow(1-(at/.55)**2,1.5));if(Math.PI-at<.55)return tp-.02*h*Math.pow(1-((Math.PI-at)/.55)**2,1.5);return tp}if((NL==='v'||NL==='wrap'||NL==='lapel')&&at<VW)return vb+at/VW*(neckTop-vb);
+  const nb=t=>{const at=Math.abs(t);if(TANK){const tp=neckTop-.014*h*Math.pow(Math.cos(t),2);if(at<.55)return tp-((NL==='v'?.1:.085)*h-.014*h)*(NL==='v'?1-at/.55:Math.pow(1-(at/.55)**2,1.5));if(Math.PI-at<.55)return tp-.02*h*Math.pow(1-((Math.PI-at)/.55)**2,1.5);return tp}if((NL==='v'||NL==='wrap'||NL==='lapel')&&at<VW)return vb+at/VW*(neckTop-vb);
    if(NL==='scoop'&&at<1.3)return neckTop-.06*h*Math.max(0,Math.cos(t*1.2));if(NL==='square'&&at<.6)return neckTop-.05*h;if(NL==='boat'&&at<1.35)return neckTop-.02*h*Math.cos(t);return neckTop};
   const lift=t=>sp.hem==='curved'?.045*h*Math.sin(t)**2:0;LASTLIFT=lift;
   const kz=y=>{if(y<=L.chest)return 0;const u=clamp((y-L.chest)/(L.shoulder-L.chest),0,1),s3=u*u*(3-2*u);return .42*s3*(1-clamp((y-(L.shoulder+.008*h))/(.022*h),0,1))};
-  const warp=(x,y,z)=>{let t=Math.atan2(x,z),r=Math.hypot(x,z),ny=y+lift(t)*clamp(1-(y-hem)/(.12*h),0,1);const lim=TANK?Math.min(nb(t),arm(t)):nb(t);if(ny>lim)ny=lim;if(ny!==y)r*=aFn(ny)/Math.max(1e-4,aFn(y));if(sp.closure==='open'&&Math.abs(t)<.1)t=(t<0?-1:1)*.1;return[Math.sin(t)*r,ny,Math.cos(t)*r*(1+kz(ny)*Math.sin(t)**2)]};
+  const warp=(x,y,z)=>{let t=Math.atan2(x,z),r=Math.hypot(x,z),ny=y+lift(t)*clamp(1-(y-hem)/(.12*h),0,1);const lim=nb(t);if(ny>lim)ny=lim;if(ny!==y)r*=aFn(ny)/Math.max(1e-4,aFn(y));if(sp.closure==='open'&&Math.abs(t)<.1)t=(t<0?-1:1)*.1;return[Math.sin(t)*r,ny,Math.cos(t)*r*(1+kz(ny)*Math.sin(t)**2)]};
   {const W0=WXF,ySP=L.shoulder-.025*h,xc=shA-upR*.8,rS=upR*1.3+.003+.005*(layer-2)+clamp((g.chest-b.chest)/600,0,.02),rS0=upR*1.3+.003,yTop=ySP+.56*(rS0+(rS-rS0)*.3),xTop=xc+.83*rS,yN=.84*h,y1=ySP-.6*rS,y2=y1-.06*h;
    const xd=xc+upR*.06,yd=ySP-upR*.6,dlt=y=>{const q=(y-yd)/(upR*1.8+.006);return q*q>=1?0:xd+(upR*1.1+.007)*Math.sqrt(1-q*q)};// the shoulder muscle under the sleeve head, plus clearance
    const nX=nkA*1.42,xM=xc+rS,tA=Math.tan(.42),kR=.05*h/1.78,hw0=y=>{if(y>=yN)return 0;const lx=nX+(yN-y)/tA;return(lx+xM-Math.sqrt((lx-xM)**2+kR*kR))/2},hw=y=>{if(y>=yN)return 0;const p=hw0(y),q=dlt(y),k=.018;return(p+q+Math.sqrt((p-q)**2+k*k))/2-k/2*.6};
@@ -744,7 +745,7 @@ function topPiece(g0,layer){const W0=WXF;try{topPiece0(g0,layer)}finally{WXF=W0}
   const pitA=sp.sleeve&&sp.sleeve!=='none'?clamp(.01+loose*.4,.01,.022):0,yPit=L.chest+.012*h,crT=pitA?(t,y)=>{const dy=y-yPit;if(dy>.01*h||dy<-.14*h)return 0;const at=Math.abs(t),a=aFn(y);let v=0;
    for(const fb of[1,-1]){const ds=(fb>0?at-(Math.PI/2-.12):(Math.PI/2+.12)-at)*a,r=Math.hypot(ds,dy);if(r<.006*h||r>.13*h||ds>.01*h)continue;const th=Math.atan2(-dy,-ds),q=th*3.2+.6*Math.sin(th*7+fb+(t>0?1.7:0)),env=Math.exp(-r/(.045*h))*clamp((r-.006*h)/(.02*h),0,1)*clamp(1-Math.abs(th-.75)/.95,0,1);
     v+=pitA*env*(.75+.25*Math.sin(th*5+fb*2))*creaseW(q*2*Math.PI)}return v}:null;
-  const TUb=TU.slice();torsoPiece(hem,neckTop,aFn,eFn,TH.top,sp,{warp,foldN:fq,fold:fold2,crease:crT});for(let i=0;i<=N;i++){const y=i/N*h;if(y>L.chest+.01*h&&y<neckTop)TU[i]=Math.min(TU[i],TUb[i]*1.06+.008)*(1+kz(y)*.1)}
+  const TUb=TU.slice();torsoPiece(hem,neckTop,aFn,eFn,TH.top,sp,{warp,foldN:fq,fold:fold2,crease:crT,keep:TANK?(x,y)=>!(y>yArm&&Math.abs(x)>Xa(y)):null});for(let i=0;i<=N;i++){const y=i/N*h;if(y>L.chest+.01*h&&y<neckTop)TU[i]=Math.min(TU[i],TUb[i]*1.06+.008)*(1+kz(y)*.1)}
   sleeves(sp,g.cat,cls(chE,TH.top));if(heat)return;
   const S2b=surfOf(aFn,fold2,fq),S2=(t,y,o)=>{const v=S2b(t,y,o);v.z*=1+kz(y)*Math.sin(t)**2;return v},dk=darkHex(f.base),th=darkHex(f.base,.86),knit=knitLike(f);
   // hem: rolled edge + stitching
@@ -755,12 +756,15 @@ function topPiece(g0,layer){const W0=WXF;try{topPiece0(g0,layer)}finally{WXF=W0}
   {const st=sw(sp);if(st&&st.where==='sides'){const m=hmat(st.color,.75),yT=TANK?yArm-.004*h:L.chest;for(const s of[-1,1])for(const fb of[-1,1])for(let k=0;k<Math.max(1,st.count||1);k++){const off=(k-((st.count||1)-1)/2)*.016,tc=s*(Math.PI/2+fb*.42);const pc=patch((u,v)=>{const y=lerp(hem+lift(tc)+.003,yT,v),a=aFn(y);return S2(tc+(off+(u-.5)*.009)/a,y,.0019)},2,40,m);pc.userData.nr=1;root.add(pc)}}}
   if(g.cat==='dress')seam(path(t=>S2(t,L.waist,.001),-Math.PI,Math.PI,90),darkHex(f.base,.86),root,.0008);
   // neckline finish
-  const neckPath=off=>path(t=>{const y=TANK?Math.min(nb(t),arm(t)):nb(t);return S2(t,Math.min(y,neckTop)-.002,off)},-Math.PI,Math.PI,TANK?320:160);
+  const neckPath=off=>path(t=>{const y=nb(t);return S2(t,Math.min(y,neckTop)-.002,off)},-Math.PI,Math.PI,TANK?320:160);
   if(NL==='mock'||NL==='turtle'){const rf=ribF(sp),rp=[];for(let i=0;i<=8;i++){const y=lerp(neckTop-.008*h,neckTop+(NL==='turtle'?.045:.024)*h,i/8);rp.push([nkA*1.22*(NL==='mock'?1-.07*Math.pow(i/8,1.5):1)+(NL==='turtle'?.004*Math.sin(i/8*Math.PI):0),y])}root.add(glathe(rp,{mat:fabMat(rf),tile:tileM(rf),seg:96}))}
   else if(NL==='hood'){const hm=fabMat(f);const hg=new THREE.SphereGeometry(1,40,24,0,Math.PI*2,0,Math.PI*.62);{const uv=hg.attributes.uv,tl=tileM(f),ku=2*Math.PI*.08*h/tl,kv=Math.PI*.62*.07*h/tl;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*ku,uv.getY(i)*kv)}const hd=halfMesh(hg,hm);hd.scale.set(.085*h,.07*h,.06*h);hd.rotation.x=-2.2;hd.position.set(0,.835*h,-nkA*.75-.03*h);root.add(hd);rim(neckPath(.002),{...f,texture:'ribbed'},root,.006,true);
    for(const s of[-1,1]){const dp=[S2(s*.2,neckTop-.01*h,.006),S2(s*.21,neckTop-.06*h,.01),S2(s*.19,neckTop-.11*h,.012)];seam(dp,'#f2f0ea',root,.0022);const tip=new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,.016,10),metal);tip.position.copy(dp[2]).add(V3(0,-.008,0));root.add(tip)}}
   else if(['shirt','polo','mandarin'].includes(sp.collar))collar(sp,neckTop,sp.collar);
-  else if(NL!=='lapel'){const band=knit||TANK?ribF(sp):f;rim(neckPath(.003),band,root,knit||TANK?.0055:.003,true);stitches(neckPath(.0045).map(p=>p.clone().add(V3(0,-.012,0))),th)}
+  else if(NL!=='lapel'){const band=knit||TANK?ribF(sp):f;rim(neckPath(.003),band,root,knit||TANK?.0055:.003,true);
+   // armhole piping: the edge where the side-to-side width meets the armhole line, up the front, over the shoulder strap, down the back
+   if(TANK){const fy=y=>aFn(y)*WXF(y)-Xa(y);let yl=null,yh=null;for(let k=0;k<=400;k++){const y=lerp(yArm,neckTop,k/400);if(fy(y)>0){if(yl===null)yl=y;yh=y}}
+    if(yl!==null)for(const sd of[-1,1]){const pts=[],M=60,tt=y=>Math.asin(clamp(Xa(y)/(aFn(y)*WXF(y)),-1,1));for(let k=0;k<=M;k++){const y=lerp(yl,yh,(1-Math.cos(k/M*Math.PI))/2);pts.push(S2(sd*tt(y),y,.003))}for(let k=M-1;k>=1;k--){const y=lerp(yl,yh,(1-Math.cos(k/M*Math.PI))/2);pts.push(S2(sd*(Math.PI-tt(y)),y,.003))}rim(pts,band,root,.0055,true)}}stitches(neckPath(.0045).map(p=>p.clone().add(V3(0,-.012,0))),th)}
   // lapels with notch, plus upper collar
   if(NL==='lapel'){const lm2=fabMat(f);for(const s of[-1,1]){const E=e=>{const t=s*VW*e,y=vb+e*(neckTop-vb);return[t,y]};
     const lap=(u,v)=>{const e=u,[t,y]=E(e),w=.085*Math.sin(Math.PI/2*Math.min(1,e/.8))*(e>.8?lerp(1,.45,(e-.8)/.2):1);return S2(t+s*(w/(aFn(y)+.01))*v,y-.018*v*e,.004+.006*v)};
