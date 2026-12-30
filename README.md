@@ -48,7 +48,7 @@ The `extension/` folder is a Chrome extension (works in Chrome, Edge, Brave and 
 3. Click **Load unpacked** and choose the `extension` folder.
 4. Pin Drape from the puzzle-piece menu so the icon stays in your toolbar.
 
-The extension only reads a page when you press the button, and sends what it found straight to Drape in your browser. Nothing goes to a server.
+The extension only reads a page when you press the button, and sends what it found straight to Drape in your browser. If you've added a Gemini key, Drape then sends the photos and page text to Google to be read; without one, nothing leaves your browser.
 
 Limits: some stores draw their size chart inside a widget that the extension can't read as text. When that happens Drape still builds the piece, and you can add a screenshot of the chart.
 
@@ -58,7 +58,7 @@ Drape is a single file, `index.html`, written in plain HTML, CSS and JavaScript:
 
 - **3D:** [three.js](https://threejs.org/) (r128) draws the body, the garments, the lighting and the shadows. Garments are generated from measurements and a style description: lathe-based body pieces, seams, stitching, collars, pockets, buttons, zips and lofted shoes. Fabric textures (denim twill, jersey, ribbing, wool and so on) are drawn procedurally.
 - **Sizing:** compares each size's garment or body measurements with yours, scored by your fit preference and length line.
-- **Storage:** everything is saved in your own browser (`localStorage`). There is no server and no account, and nothing is uploaded.
+- **Storage:** everything is saved in your own browser (`localStorage`). There is no server and no account. Nothing is uploaded unless you add your own Gemini key, in which case the photos and page text are sent to Google to be read.
 
 ## Limitations
 
